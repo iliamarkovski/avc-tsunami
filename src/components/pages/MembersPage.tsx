@@ -12,13 +12,13 @@ import {
 } from '@/components';
 import { useData } from '@/contexts';
 import { cn, getRoleLabel } from '@/lib';
-import { Roles } from '@/types';
+import { QueryKeys, Roles } from '@/types';
 import { ArrowLeft } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
 type Props = {
-  queryKey: string;
+  queryKey: QueryKeys;
   title: string;
   addTitle: string;
   editTitle: string;
@@ -46,7 +46,7 @@ const MembersPage = ({ parentUrl = '/dashboard', queryKey, title, addTitle, edit
           <Title title={title} />
 
           <EditDialog title={addTitle} buttonLabel={addTitle}>
-            <MemberForm queryKey={queryKey} parentUrl={parentUrl} />
+            <MemberForm queryKey={queryKey} />
           </EditDialog>
         </div>
       </div>
@@ -83,7 +83,6 @@ const MembersPage = ({ parentUrl = '/dashboard', queryKey, title, addTitle, edit
                         names={member.names}
                         number={member.number}
                         role={member.role}
-                        parentUrl={parentUrl}
                       />
                     </EditDialog>
                   </TableCell>
