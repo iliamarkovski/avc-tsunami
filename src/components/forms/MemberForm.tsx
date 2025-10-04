@@ -36,9 +36,9 @@ const formSchema = z.object({
 export type Members = z.infer<typeof formSchema>;
 type FormValues = Omit<Members, 'id'>;
 
-type Props = Partial<Members> & { id?: string; parentUrl?: string; queryKey: string; onClose?: () => void };
+type Props = Partial<Members> & { id?: string; queryKey: string; onClose?: () => void };
 
-const MemberForm = ({ id, parentUrl = '/dashboard', queryKey, onClose, ...props }: Props) => {
+const MemberForm = ({ id, queryKey, onClose, ...props }: Props) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
