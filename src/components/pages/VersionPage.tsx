@@ -11,22 +11,22 @@ import {
   EditDialog,
   VersionForm,
 } from '@/components';
-import { LATEST_VERSION } from '@/constants';
+import { LATEST_VERSION, QUERY_KEYS } from '@/constants';
 import { useData } from '@/contexts';
 import { cn } from '@/lib';
-import { QueryKeys } from '@/types';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 type Props = {
-  queryKey: QueryKeys;
   title: string;
   addTitle: string;
   editTitle: string;
   parentUrl?: string;
 };
 
-const VersionPage = ({ parentUrl = '/dashboard', queryKey, title, addTitle, editTitle }: Props) => {
+const VersionPage = ({ parentUrl = '/dashboard', title, addTitle, editTitle }: Props) => {
+  const queryKey = QUERY_KEYS.VERSION;
+
   const { data } = useData();
   const version = data[queryKey] as Version;
 
