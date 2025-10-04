@@ -17,12 +17,11 @@ import {
 } from '@/components';
 import { DEFAULT_HALL_ID } from '@/constants';
 import { useData } from '@/contexts';
-import { cn, getDateByTimestamp } from '@/lib';
+import { getDateByTimestamp } from '@/lib';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
