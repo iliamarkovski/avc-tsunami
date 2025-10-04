@@ -24,10 +24,6 @@ const EventsMatchesList = ({ queryKey }: Props) => {
   const events = data[queryKey] as Matches[];
   const [isOpen, setIsOpen] = useState(false);
 
-  if (!events || events.length === 0) {
-    return <NotFoundEvents />;
-  }
-
   return (
     <div className="grid gap-4">
       <Collapsible open={isOpen} onOpenChange={setIsOpen} className="relative space-y-4">
