@@ -21,12 +21,12 @@ import { Link } from 'react-router-dom';
 type Props = {
   queryKey: QueryKeys;
   title: string;
-  addButtonLabel: string;
-  editButtonLabel: string;
+  addTitle: string;
+  editTitle: string;
   parentUrl?: string;
 };
 
-const VersionPage = ({ parentUrl = '/dashboard', queryKey, title, addButtonLabel, editButtonLabel }: Props) => {
+const VersionPage = ({ parentUrl = '/dashboard', queryKey, title, addTitle, editTitle }: Props) => {
   const { data } = useData();
   const version = data[queryKey] as Version;
 
@@ -42,7 +42,7 @@ const VersionPage = ({ parentUrl = '/dashboard', queryKey, title, addButtonLabel
           <Title title={title} />
 
           {!version ? (
-            <EditDialog title={addButtonLabel} buttonLabel={addButtonLabel}>
+            <EditDialog title={addTitle} buttonLabel={addTitle}>
               <VersionForm queryKey={queryKey} />
             </EditDialog>
           ) : null}
@@ -63,8 +63,8 @@ const VersionPage = ({ parentUrl = '/dashboard', queryKey, title, addButtonLabel
               <TableCell>{version.version}</TableCell>
               <TableCell>{LATEST_VERSION}</TableCell>
               <TableCell className="!px-0">
-                <EditDialog title={editButtonLabel}>
-                  <VersionForm id={version.id} queryKey={queryKey} data={version.version} />
+                <EditDialog title={editTitle}>
+                  <VersionForm id={version.id} queryKey={queryKey} version={version.version} />
                 </EditDialog>
               </TableCell>
             </TableRow>
