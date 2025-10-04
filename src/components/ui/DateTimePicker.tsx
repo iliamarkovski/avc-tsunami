@@ -41,7 +41,7 @@ const DateTimePicker = <T extends FieldValues>({ formControl, name }: Props<T>) 
           <FormItem className="w-full">
             <FormLabel>Дата и час</FormLabel>
             <div className="flex gap-1">
-              <Popover open={isOpen} onOpenChange={setIsOpen}>
+              <Popover open={isOpen} onOpenChange={setIsOpen} modal={true}>
                 <PopoverTrigger asChild>
                   <FormControl>
                     <Button
@@ -51,7 +51,7 @@ const DateTimePicker = <T extends FieldValues>({ formControl, name }: Props<T>) 
                     </Button>
                   </FormControl>
                 </PopoverTrigger>
-                <PopoverContent align="start">
+                <PopoverContent>
                   <Calendar
                     mode="single"
                     selected={field.value}
