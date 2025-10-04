@@ -20,7 +20,6 @@ export * from './ui/FutureEventsList';
 export * from './ui/EventsTabs';
 export * from './ui/Collapsible';
 export * from './ui/Alert';
-export * from './ui/Toast';
 export * from './ui/Select';
 export * from './ui/PasswordInput';
 export * from './ui/LoginMenu';
@@ -57,6 +56,8 @@ export * from './ui/ImageCrop';
 export * from './ui/CircularImageCrop';
 export * from './ui/ArchivedEvents';
 export * from './ui/Skeleton';
+export * from './ui/EditDialog';
+export * from './ui/Sonner';
 
 //forms
 export * from './forms/LoginForm';
@@ -91,7 +92,5 @@ export * from './pages/Dashboard/Match/AddMatchPage';
 export * from './pages/Dashboard/Match/EditMatchPage';
 export * from './pages/Dashboard/Users/UsersPage';
 export * from './pages/Dashboard/Users/EditUserPage';
-export * from './pages/Dashboard/Version/VersionPage';
-export * from './pages/Dashboard/Version/AddVersionPage';
-export * from './pages/Dashboard/Version/EditVersionPage';
+export * from './pages/VersionPage';
 export * from './pages/NewPasswordPage';
