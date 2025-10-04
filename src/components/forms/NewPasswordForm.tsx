@@ -35,7 +35,7 @@ export const NewPasswordForm = () => {
     mutationFn: async ({ auth, email, actionCodeSettings }: SendEmail) =>
       await sendPasswordResetEmail(auth, email, actionCodeSettings),
     onSuccess: () => {
-      toast.success('Линк за задаване на нова парола беше изпратен на вашия имейл"');
+      toast.success('Линк за задаване на нова парола e изпратен на вашия имейл."');
       form.reset();
     },
     onError: (e) => {
@@ -43,19 +43,19 @@ export const NewPasswordForm = () => {
       switch (error.code) {
         case 'auth/user-not-found':
           form.setError('email', {
-            message: 'Потребител с такъв имейл не е намерен',
+            message: 'Потребител с такъв имейл не е намерен.',
           });
           break;
         case 'auth/invalid-email':
           form.setError('email', {
-            message: 'Невалиден имейл',
+            message: 'Невалиден имейл.',
           });
           break;
         case 'auth/too-many-requests':
-          toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно');
+          toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно.');
           break;
         default:
-          toast.error('Възникна грешка. Моля, опитайте отново по-късно');
+          toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
           break;
       }
     },

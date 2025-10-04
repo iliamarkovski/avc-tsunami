@@ -30,6 +30,7 @@ type Props = {
   editTitle: string;
   editMessage: string;
   parentUrl?: string;
+  deleteMessage: string;
 };
 
 const NamesPage = ({
@@ -40,6 +41,7 @@ const NamesPage = ({
   editTitle,
   addMessage,
   editMessage,
+  deleteMessage,
 }: Props) => {
   const { data } = useData();
   const names = data[queryKey] as Names[];
@@ -48,6 +50,9 @@ const NamesPage = ({
   const { mutate, isPending } = useMutation({
     mutationFn: async (id: string) => {
       await deleteDocument(queryKey, id);
+    },
+    onSuccess: () => {
+      toast.success(deleteMessage);
     },
     onError: (error) => {
       console.error('error: ', error);
@@ -92,12 +97,12 @@ const NamesPage = ({
                 <TableRow key={item.id}>
                   <TableCell className="w-full">{item.name}</TableCell>
                   {isSuperAdmin ? <TableCell>{item.id}</TableCell> : null}
-                  <TableCell className="!px-0">
+                  <TableCell className="sticky right-0 !px-0">
                     <EditDialog title={editTitle}>
                       <NameForm queryKey={queryKey} name={item.name} id={item.id} editMessage={editMessage} />
                     </EditDialog>
                   </TableCell>
-                  <TableCell className="sticky right-0 !px-0">
+                  <TableCell className="!px-0">
                     <DeleteButton
                       onClick={() => handleDelete(item.id!)}
                       isLoading={isPending}

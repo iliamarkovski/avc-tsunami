@@ -109,7 +109,7 @@ const UserEditForm = ({ id, queryKey, onClose, member, names, role, isAdmin, isS
       }
     },
     onSuccess: () => {
-      toast.success(`Потребителят е редактиран успешно`);
+      toast.success(`Потребителят е редактиран успешно.`);
       onClose?.();
     },
     onError: (error) => {

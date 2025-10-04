@@ -1,3 +1,4 @@
+import { deleteDocument } from '@/api';
 import {
   buttonVariants,
   Table,
@@ -9,14 +10,17 @@ import {
   Title,
   EditDialog,
   MemberForm,
+  DeleteButton,
 } from '@/components';
 import { QUERY_KEYS } from '@/constants';
 import { useData } from '@/contexts';
 import { cn, getRoleLabel } from '@/lib';
 import { Roles } from '@/types';
+import { useMutation } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 
 type Props = {
   title: string;
@@ -34,6 +38,23 @@ const MembersPage = ({ parentUrl = '/dashboard', title, addTitle, editTitle }: P
     if (!members) return [];
     return [...members].sort((a, b) => Number(a.number) - Number(b.number));
   }, [members]);
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: async (id: string) => {
+      await deleteDocument(queryKey, id);
+    },
+    onSuccess: () => {
+      toast.success('Потребителят беше успешно изтрит.');
+    },
+    onError: (error) => {
+      console.error('error: ', error);
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+    },
+  });
+
+  const handleDelete = (id: string) => {
+    mutate(id);
+  };
 
   return (
     <section className="flex flex-col gap-4">
@@ -61,6 +82,7 @@ const MembersPage = ({ parentUrl = '/dashboard', title, addTitle, editTitle }: P
               <TableHead>Позиция</TableHead>
               <TableHead>Картотекиран</TableHead>
               <TableHead className="!px-0"></TableHead>
+              <TableHead className="!px-0"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -86,6 +108,9 @@ const MembersPage = ({ parentUrl = '/dashboard', title, addTitle, editTitle }: P
                         role={member.role}
                       />
                     </EditDialog>
+                  </TableCell>
+                  <TableCell className="!px-0">
+                    <DeleteButton onClick={() => handleDelete(member.id!)} isLoading={isPending} />
                   </TableCell>
                 </TableRow>
               );

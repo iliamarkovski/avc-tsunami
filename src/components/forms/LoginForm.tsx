@@ -88,7 +88,7 @@ const LoginForm = () => {
           break;
 
         case 'auth/too-many-requests':
-          toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно');
+          toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно.');
           break;
 
         default:

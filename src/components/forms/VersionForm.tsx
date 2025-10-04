@@ -62,7 +62,7 @@ const VersionForm = ({ id, queryKey, version, onClose }: Props) => {
       }
     },
     onSuccess: () => {
-      toast.success('Версията е актуализирана успешно');
+      toast.success('Версията е актуализирана успешно.');
       onClose?.();
     },
     onError: (error) => {

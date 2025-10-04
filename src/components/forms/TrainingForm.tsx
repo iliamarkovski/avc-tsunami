@@ -62,7 +62,7 @@ const TrainingForm = ({ id, queryKey, onClose, ...props }: Props) => {
       }
     },
     onSuccess: () => {
-      toast.success(`Тренировката е ${id ? 'актуализирана' : 'добавена'} успешно`);
+      toast.success(`Тренировката е ${id ? 'актуализирана' : 'добавена'} успешно.`);
       onClose?.();
     },
     onError: (error) => {

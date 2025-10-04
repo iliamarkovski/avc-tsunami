@@ -60,7 +60,7 @@ const MemberForm = ({ id, queryKey, onClose, ...props }: Props) => {
       }
     },
     onSuccess: () => {
-      toast.success(`Състезателят е ${id ? 'актуализиран' : 'добавен'} успешно`);
+      toast.success(`Състезателят е ${id ? 'актуализиран' : 'добавен'} успешно.`);
       onClose?.();
     },
     onError: (error) => {
