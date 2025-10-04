@@ -19,7 +19,6 @@ import {
 } from '@/components';
 import { OTHER_VALUE, SUPER_ADMIN_ID } from '@/constants';
 import { useData } from '@/contexts';
-import { toast } from '@/hooks';
 import { cn } from '@/lib';
 import { Roles } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -28,6 +27,7 @@ import { FieldValue, serverTimestamp } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { z } from 'zod';
 
 type MappedData = {
@@ -118,11 +118,7 @@ const UserEditForm = ({ id, parentUrl, queryKey, member, names, role, isAdmin, i
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 

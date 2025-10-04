@@ -22,7 +22,6 @@ import {
 } from '@/components';
 import { TEAM_NAME } from '@/constants';
 import { useData } from '@/contexts';
-import { toast } from '@/hooks';
 import { cn, getDateByTimestamp, getFileNameFromUrl } from '@/lib';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -32,6 +31,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
 const storage = getStorage();
 
@@ -106,11 +106,7 @@ const MatchForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 
@@ -143,11 +139,7 @@ const MatchForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
       });
     } catch (error) {
       console.error('Error uploading or saving data:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     } finally {
       setIsLoading(false);
     }

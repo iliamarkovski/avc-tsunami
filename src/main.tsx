@@ -2,9 +2,10 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import { StrictMode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider, DataProvider, ThemeProvider, Toaster } from '@/contexts';
+import { AuthProvider, DataProvider, ThemeProvider } from '@/contexts';
 import { AppRouter } from '@/routes';
 import { HelmetProvider } from 'react-helmet-async';
+import { Toaster } from '@/components';
 
 const queryClient = new QueryClient();
 const helmetContext = {};
@@ -19,7 +20,7 @@ createRoot(document.getElementById('root')!).render(
               <AppRouter />
             </DataProvider>
           </ThemeProvider>
-          <Toaster />
+          <Toaster richColors />
         </QueryClientProvider>
       </AuthProvider>
     </HelmetProvider>

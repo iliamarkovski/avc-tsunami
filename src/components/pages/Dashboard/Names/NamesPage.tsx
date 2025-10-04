@@ -14,12 +14,12 @@ import {
 } from '@/components';
 import { DEFAULT_HALL_ID, QUERY_KEYS } from '@/constants';
 import { useData } from '@/contexts';
-import { useToast } from '@/hooks';
 import { cn } from '@/lib';
 import { QueryKeys } from '@/types';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 
 type Props = {
   queryKey: QueryKeys;
@@ -33,18 +33,13 @@ const NamesPage = ({ parentUrl = '/dashboard', queryKey, title, addButtonLabel }
   const names = data[queryKey] as Names[];
   const isSuperAdmin = data.loggedInUser?.isSuperAdmin;
 
-  const { toast } = useToast();
   const { mutate, isPending } = useMutation({
     mutationFn: async (id: string) => {
       await deleteDocument(queryKey, id);
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 

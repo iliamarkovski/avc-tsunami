@@ -14,13 +14,14 @@ import {
 } from '@/components';
 import { QUERY_KEYS } from '@/constants';
 import { useData } from '@/contexts';
-import { useLiveData, useToast } from '@/hooks';
+import { useLiveData } from '@/hooks';
 import { cn, getDateByTimestamp, getNameById, getNextEvent } from '@/lib';
 import { QueryKeys } from '@/types';
 import { useMutation } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ArrowLeft, Loader2, Plus, Volleyball } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 
 type Props = {
   queryKey: QueryKeys;
@@ -30,7 +31,6 @@ type Props = {
 };
 
 const TrainingPage = ({ parentUrl = '/dashboard', queryKey, title, addButtonLabel }: Props) => {
-  const { toast } = useToast();
   const { data: training, loading: trainingLoading } = useLiveData<Training[]>(QUERY_KEYS.TRAINING);
   const { data } = useData();
   const { halls } = data;
@@ -50,11 +50,7 @@ const TrainingPage = ({ parentUrl = '/dashboard', queryKey, title, addButtonLabe
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 

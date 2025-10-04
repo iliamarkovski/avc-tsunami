@@ -12,7 +12,7 @@ import {
   Training,
 } from '@/components';
 import { useData } from '@/contexts';
-import { useToast, useUsersByResponse } from '@/hooks';
+import { useUsersByResponse } from '@/hooks';
 import { cn, getDataById, wrapUrlsInLinks } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
 import { ReactNode, useMemo } from 'react';
@@ -24,6 +24,7 @@ import { CalendarPlus, Volleyball } from 'lucide-react';
 import ReactDOMServer from 'react-dom/server';
 import { setDocument, updateDocument } from '@/api';
 import { bg } from 'date-fns/locale';
+import { toast } from 'sonner';
 
 type EventResponseType = {
   responses?: Record<
@@ -97,7 +98,6 @@ const EventItem = ({
   message,
   isFuture,
 }: Props) => {
-  const { toast } = useToast();
   const { data } = useData();
   const { loggedInUser } = data;
 
@@ -168,11 +168,7 @@ const EventItem = ({
     },
     onError: (error) => {
       console.error('Error saving response:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 

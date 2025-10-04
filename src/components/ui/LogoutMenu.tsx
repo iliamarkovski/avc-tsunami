@@ -13,14 +13,13 @@ import {
   ThemeToggle,
 } from '@/components';
 import { useAuth, useData } from '@/contexts';
-import { useToast } from '@/hooks';
 import { cn, getFirstChars } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
 import { LogOut, UserPen, Wrench } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 const LogoutMenu = () => {
   const { logout } = useAuth();
-  const { toast } = useToast();
   const navigate = useNavigate();
   const { data } = useData();
   const { loggedInUser } = data;
@@ -35,11 +34,7 @@ const LogoutMenu = () => {
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 

@@ -8,7 +8,7 @@ import { useMutation } from '@tanstack/react-query';
 import { auth } from '@/config';
 import { Button, Form, FormControl, FormField, FormItem, FormLabel, FormMessage, Input } from '@/components';
 import { Link } from 'react-router-dom';
-import { useToast } from '@/hooks';
+import { toast } from 'sonner';
 
 const newPasswordSchema = z.object({
   email: z.string().min(1, { message: 'Задължително поле' }).email({ message: 'Невалиден имейл' }),
@@ -24,8 +24,6 @@ type ActionCodeSettings = {
 type SendEmail = { auth: Auth; email: string; actionCodeSettings: ActionCodeSettings };
 
 export const NewPasswordForm = () => {
-  const { toast } = useToast();
-
   const form = useForm<NewPasswordSchema>({
     resolver: zodResolver(newPasswordSchema),
     defaultValues: {
@@ -37,11 +35,7 @@ export const NewPasswordForm = () => {
     mutationFn: async ({ auth, email, actionCodeSettings }: SendEmail) =>
       await sendPasswordResetEmail(auth, email, actionCodeSettings),
     onSuccess: () => {
-      toast({
-        variant: 'default',
-        title: 'Линк за задаване на нова парола беше изпратен на вашия имейл',
-        description: 'Ако не виждате имейла, моля проверете папка "Спам" или "Нежелана поща"',
-      });
+      toast.success('Линк за задаване на нова парола беше изпратен на вашия имейл"');
       form.reset();
     },
     onError: (e) => {
@@ -58,16 +52,10 @@ export const NewPasswordForm = () => {
           });
           break;
         case 'auth/too-many-requests':
-          toast({
-            variant: 'destructive',
-            description: 'Твърде много опити за влизане. Моля, опитайте отново по-късно',
-          });
+          toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно');
           break;
         default:
-          toast({
-            variant: 'destructive',
-            description: 'Възникна грешка. Моля, опитайте отново по-късно',
-          });
+          toast.error('Възникна грешка. Моля, опитайте отново по-късно');
           break;
       }
     },

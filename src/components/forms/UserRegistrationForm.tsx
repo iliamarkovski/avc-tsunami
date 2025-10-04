@@ -19,11 +19,11 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useAuth, useData } from '@/contexts';
-import { useToast } from '@/hooks';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Roles } from '@/types';
 import { OTHER_VALUE } from '@/constants';
+import { toast } from 'sonner';
 
 type Props = {
   email: string;
@@ -86,7 +86,6 @@ const UserRegistrationForm = ({ email }: Props) => {
 
   const { createUser, login } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   const createUserMutation = useMutation({
     mutationFn: async (data: FormSchema) => {
@@ -99,11 +98,7 @@ const UserRegistrationForm = ({ email }: Props) => {
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 
@@ -116,11 +111,7 @@ const UserRegistrationForm = ({ email }: Props) => {
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 

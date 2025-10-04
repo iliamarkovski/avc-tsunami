@@ -18,13 +18,13 @@ import {
 } from '@/components';
 import { DEFAULT_HALL_ID } from '@/constants';
 import { useData } from '@/contexts';
-import { toast } from '@/hooks';
 import { cn, getDateByTimestamp } from '@/lib';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { z } from 'zod';
 
 const formSchema = z.object({
@@ -69,11 +69,7 @@ const TrainingForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 

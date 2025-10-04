@@ -15,11 +15,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuth } from '@/contexts';
 import { UserRegistrationForm } from '@/components';
 import { useState } from 'react';
-import { useToast } from '@/hooks';
 import { useMutation } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { FirebaseError } from 'firebase/app';
 import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 const formSchema = z.object({
   email: z.string().min(1, { message: 'Задължително поле' }).email({ message: 'Невалиден имейл' }),
@@ -34,7 +34,6 @@ export type LoginSchema = z.infer<typeof formSchema>;
 const LoginForm = () => {
   const { login, isUserExist } = useAuth();
   const [showUserForm, setShowUserForm] = useState(false);
-  const { toast } = useToast();
   const navigate = useNavigate();
 
   const form = useForm<LoginSchema>({
@@ -60,11 +59,7 @@ const LoginForm = () => {
       }
     },
     onError: () => {
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 
@@ -93,19 +88,11 @@ const LoginForm = () => {
           break;
 
         case 'auth/too-many-requests':
-          toast({
-            variant: 'destructive',
-            title: 'Твърде много опити за влизане',
-            description: 'Моля, опитайте отново по-късно',
-          });
+          toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно');
           break;
 
         default:
-          toast({
-            variant: 'destructive',
-            title: 'Възникна грешка',
-            description: 'Моля, опитайте отново по-късно',
-          });
+          toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
           break;
       }
     },

@@ -19,8 +19,6 @@ import {
   UsersPage,
   EditUserPage,
   VersionPage,
-  EditVersionPage,
-  AddVersionPage,
   ProfilePage,
   NewPasswordPage,
   LoginLayout,
@@ -371,27 +369,12 @@ const AppRouter = () => {
               children: [
                 {
                   index: true,
-                  element: <VersionPage queryKey={QUERY_KEYS.VERSION} title="Версия" addButtonLabel="Добави версия" />,
-                },
-                {
-                  path: 'add',
                   element: (
-                    <AddVersionPage
-                      title="Добави версия"
-                      description="Добавете версия със стойност 1"
-                      parentUrl="/dashboard/version"
+                    <VersionPage
                       queryKey={QUERY_KEYS.VERSION}
-                    />
-                  ),
-                },
-                {
-                  path: ':id',
-                  element: (
-                    <EditVersionPage
-                      title="Редактиране на версия"
-                      description="Увеличете версията с 1 стъпка"
-                      parentUrl="/dashboard/version"
-                      queryKey={QUERY_KEYS.VERSION}
+                      title="Версия"
+                      addButtonLabel="Добави версия"
+                      editButtonLabel="Актуализиране на версията"
                     />
                   ),
                 },

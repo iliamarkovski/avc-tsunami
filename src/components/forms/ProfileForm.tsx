@@ -15,7 +15,6 @@ import {
 } from '@/components';
 import { OTHER_VALUE, QUERY_KEYS } from '@/constants';
 import { useData } from '@/contexts';
-import { toast } from '@/hooks';
 import { cn, getRoleLabel } from '@/lib';
 import { Roles } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -24,6 +23,7 @@ import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { z } from 'zod';
 
 const formNames = z.object({
@@ -68,11 +68,7 @@ const ProfileForm = () => {
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 

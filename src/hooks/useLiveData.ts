@@ -1,7 +1,7 @@
 import { db } from '@/config';
-import { useToast } from '@/hooks/useToast';
 import { doc, collection, onSnapshot, query, where, type WhereFilterOp } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 export type Filter = {
   field: string;
@@ -23,7 +23,6 @@ type LiveDataResult<T> = {
 export const useLiveData = <T>(collectionName: string, eventId?: string, filter?: Filter): LiveDataResult<T> => {
   const [data, setData] = useState<T | undefined>(undefined);
   const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
 
   useEffect(() => {
     if (!collectionName) {
@@ -80,11 +79,7 @@ export const useLiveData = <T>(collectionName: string, eventId?: string, filter?
 
   const handleError = (error: unknown, message: string) => {
     console.error(message, error);
-    toast({
-      variant: 'destructive',
-      title: 'Възникна грешка',
-      description: 'Моля, опитайте отново по-късно.',
-    });
+    toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     setLoading(false);
   };
 
