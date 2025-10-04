@@ -10,8 +10,6 @@ import {
   MembersPage,
   TrainingPage,
   MatchesPage,
-  AddMatchPage,
-  EditMatchPage,
   UsersPage,
   EditUserPage,
   VersionPage,
@@ -163,30 +161,9 @@ const AppRouter = () => {
                   element: (
                     <MatchesPage
                       queryKey={QUERY_KEYS.VOLLEYMANIA}
-                      title="Всички срещи от Volley Mania"
-                      addButtonLabel="Добави нова"
-                    />
-                  ),
-                },
-                {
-                  path: 'add',
-                  element: (
-                    <AddMatchPage
-                      title="Добави среща"
-                      description="Добави информацията за срещата от Volley Mania"
-                      parentUrl="/dashboard/volleymania"
-                      queryKey={QUERY_KEYS.VOLLEYMANIA}
-                    />
-                  ),
-                },
-                {
-                  path: ':id',
-                  element: (
-                    <EditMatchPage
-                      title="Редактиране на среща"
-                      description="Редайктирай информацията за срещата от Volley Mania"
-                      parentUrl="/dashboard/volleymania"
-                      queryKey={QUERY_KEYS.VOLLEYMANIA}
+                      title="Срещи от Volley Mania"
+                      addTitle="Добави нова"
+                      editTitle="Редактиране на среща"
                     />
                   ),
                 },
@@ -199,28 +176,11 @@ const AppRouter = () => {
                 {
                   index: true,
                   element: (
-                    <MatchesPage queryKey={QUERY_KEYS.IVL} title="Всички срещи от IVL" addButtonLabel="Добави нова" />
-                  ),
-                },
-                {
-                  path: 'add',
-                  element: (
-                    <AddMatchPage
-                      title="Добави среща"
-                      description="Добави информацията за срещата от IVL"
-                      parentUrl="/dashboard/ivl"
+                    <MatchesPage
                       queryKey={QUERY_KEYS.IVL}
-                    />
-                  ),
-                },
-                {
-                  path: ':id',
-                  element: (
-                    <EditMatchPage
-                      title="Редактиране на среща"
-                      description="Редайктирай информацията за срещата от IVL"
-                      parentUrl="/dashboard/ivl"
-                      queryKey={QUERY_KEYS.IVL}
+                      title="Срещи от IVL"
+                      addTitle="Добави нова"
+                      editTitle="Редактиране на среща"
                     />
                   ),
                 },
