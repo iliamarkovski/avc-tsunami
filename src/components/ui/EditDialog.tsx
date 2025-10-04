@@ -1,21 +1,24 @@
-import { useState, ReactNode, cloneElement, isValidElement } from 'react';
+import { useState, cloneElement, ReactElement } from 'react';
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components';
 import { Pencil, Plus, X } from 'lucide-react';
 import { VisuallyHidden } from 'radix-ui';
 
-type Props = {
-  children?: ReactNode;
+type Props<T extends {} = {}> = {
+  children?: ReactElement<T>;
   buttonLabel?: string;
   title: string;
+  onClose?: () => void;
 };
 
-const EditDialog = ({ children, title, buttonLabel }: Props) => {
+const EditDialog = <T extends { onClose?: () => void }>({ children, title, buttonLabel, onClose }: Props<T>) => {
   const [open, setOpen] = useState(false);
 
-  const handleClose = () => setOpen(false);
+  const handleClose = () => {
+    setOpen(false);
+    onClose?.();
+  };
 
-  // If children is a valid React element, we can clone it and pass onClose
-  const childrenWithProps = isValidElement(children) ? cloneElement(children, { onClose: handleClose }) : children;
+  const childrenWithProps = children ? cloneElement(children, { onClose: handleClose } as T) : null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
