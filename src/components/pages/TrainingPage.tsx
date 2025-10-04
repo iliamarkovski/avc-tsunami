@@ -50,6 +50,9 @@ const TrainingPage = ({ parentUrl = '/dashboard', title, addTitle, editTitle }: 
     mutationFn: async (id: string) => {
       await deleteDocument(queryKey, id);
     },
+    onSuccess: () => {
+      toast.success('Тренировката беше успешно изтрита.');
+    },
     onError: (error) => {
       console.error('error: ', error);
       toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
