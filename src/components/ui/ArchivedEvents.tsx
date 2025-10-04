@@ -1,4 +1,14 @@
-import { Card, CardDescription, CardHeader, CardTitle, EventMatchItem, Matches, Names, Skeleton } from '@/components';
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EventMatchItem,
+  Matches,
+  Names,
+  NotFoundEvents,
+  Skeleton,
+} from '@/components';
 import { Filter, useLiveData } from '@/hooks';
 import { getDateByTimestamp, getNameById } from '@/lib';
 import { QueryKeys } from '@/types';
@@ -49,6 +59,10 @@ const ArchivedEvents = ({ queryKey, halls, teams }: Props) => {
         </CardDescription>
       </CardHeader>
     </Card>;
+  }
+
+  if (events && events.length === 0) {
+    return <NotFoundEvents description="Няма архивирани събития" />;
   }
 
   return (
