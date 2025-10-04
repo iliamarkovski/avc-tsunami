@@ -31,7 +31,7 @@ const EditDialog = ({ children, title, buttonLabel }: Props) => {
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="p-4 md:p-6 [&>button:last-child]:hidden">
+      <DialogContent className="p-4 sm:p-6 [&>button:last-child]:hidden">
         <VisuallyHidden.Root>
           <DialogDescription>{title}</DialogDescription>
         </VisuallyHidden.Root>
