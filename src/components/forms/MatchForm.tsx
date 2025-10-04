@@ -1,7 +1,6 @@
 import { addDocument, updateDocument } from '@/api';
 import {
   Button,
-  buttonVariants,
   Form,
   FormControl,
   FormField,
@@ -22,12 +21,11 @@ import {
 } from '@/components';
 import { TEAM_NAME } from '@/constants';
 import { useData } from '@/contexts';
-import { cn, getDateByTimestamp, getFileNameFromUrl } from '@/lib';
+import { getDateByTimestamp, getFileNameFromUrl } from '@/lib';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { FileText, Loader2, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { useState } from 'react';
@@ -64,11 +62,10 @@ const formSchema = z.object({
 export type Matches = z.infer<typeof formSchema>;
 type FormValues = Omit<Matches, 'id'>;
 
-type Props = Partial<Matches> & { parentUrl: string; queryKey: string };
+type Props = Partial<Matches> & { id?: string; queryKey: string; onClose?: () => void };
 
-const MatchForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
+const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
   const [isLoading, setIsLoading] = useState(false);
-  const navigate = useNavigate();
 
   const { data } = useData();
   const { halls, teams } = data;
@@ -102,7 +99,8 @@ const MatchForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
       }
     },
     onSuccess: () => {
-      navigate(parentUrl);
+      toast.success(`Събитието е ${id ? 'редактирано' : 'добавено'} успешно`);
+      onClose?.();
     },
     onError: (error) => {
       console.error('error: ', error);
@@ -138,7 +136,7 @@ const MatchForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
         statisticsDocUrl: newStatisticsDocUrl || '',
       });
     } catch (error) {
-      console.error('Error uploading or saving data:', error);
+      console.error('error:', error);
       toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     } finally {
       setIsLoading(false);
@@ -330,10 +328,10 @@ const MatchForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
           )}
         />
 
-        <div className="!mt-8 flex gap-4">
-          <Link to={parentUrl} className={cn(buttonVariants({ variant: 'outline' }))}>
+        <div className="!mt-8 grid grid-cols-2 gap-4">
+          <Button type="button" variant="outline" onClick={onClose}>
             Отказ
-          </Link>
+          </Button>
 
           <Button type="submit" disabled={isLoading || isPending} className="w-full">
             {isLoading || isPending ? <Loader2 className="animate-spin" /> : null}
