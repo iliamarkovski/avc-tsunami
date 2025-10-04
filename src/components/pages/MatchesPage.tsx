@@ -51,6 +51,9 @@ const MatchesPage = ({ queryKey, parentUrl = '/dashboard', title, addTitle, edit
     mutationFn: async (id: string) => {
       await deleteDocument(queryKey, id);
     },
+    onSuccess: () => {
+      toast.success('Срещата беше успешно изтрита.');
+    },
     onError: (error) => {
       console.error('error: ', error);
       toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
