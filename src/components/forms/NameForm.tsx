@@ -1,5 +1,6 @@
 import { addDocument, updateDocument } from '@/api';
 import { Button, Form, FormControl, FormField, FormItem, FormLabel, FormMessage, Input } from '@/components';
+import { QueryKeys } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -17,7 +18,7 @@ type FormValues = Omit<Names, 'id'>;
 
 type Props = Partial<Names> & {
   id?: string;
-  queryKey: string;
+  queryKey: QueryKeys;
   onClose?: () => void;
   addMessage?: string;
   editMessage?: string;

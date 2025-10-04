@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components';
+import { QueryKeys } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -36,7 +37,7 @@ const formSchema = z.object({
 export type Members = z.infer<typeof formSchema>;
 type FormValues = Omit<Members, 'id'>;
 
-type Props = Partial<Members> & { id?: string; queryKey: string; onClose?: () => void };
+type Props = Partial<Members> & { id?: string; queryKey: QueryKeys; onClose?: () => void };
 
 const MemberForm = ({ id, queryKey, onClose, ...props }: Props) => {
   const form = useForm<FormValues>({

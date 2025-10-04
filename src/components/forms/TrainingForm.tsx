@@ -18,6 +18,7 @@ import {
 import { DEFAULT_HALL_ID } from '@/constants';
 import { useData } from '@/contexts';
 import { getDateByTimestamp } from '@/lib';
+import { QueryKeys } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -37,7 +38,7 @@ const formSchema = z.object({
 export type Training = z.infer<typeof formSchema>;
 type FormValues = Omit<Training, 'id'>;
 
-type Props = Partial<Training> & { id?: string; queryKey: string; onClose?: () => void };
+type Props = Partial<Training> & { id?: string; queryKey: QueryKeys; onClose?: () => void };
 
 const TrainingForm = ({ id, queryKey, onClose, ...props }: Props) => {
   const { data } = useData();

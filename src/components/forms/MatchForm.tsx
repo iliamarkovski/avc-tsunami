@@ -30,6 +30,7 @@ import { z } from 'zod';
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { QueryKeys } from '@/types';
 
 const storage = getStorage();
 
@@ -62,7 +63,7 @@ const formSchema = z.object({
 export type Matches = z.infer<typeof formSchema>;
 type FormValues = Omit<Matches, 'id'>;
 
-type Props = Partial<Matches> & { id?: string; queryKey: string; onClose?: () => void };
+type Props = Partial<Matches> & { id?: string; queryKey: QueryKeys; onClose?: () => void };
 
 const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
   const [isLoading, setIsLoading] = useState(false);

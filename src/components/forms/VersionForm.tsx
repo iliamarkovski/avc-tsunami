@@ -11,6 +11,7 @@ import {
   Input,
 } from '@/components';
 import { LATEST_VERSION } from '@/constants';
+import { QueryKeys } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -27,7 +28,7 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 type Props = {
-  queryKey: string;
+  queryKey: QueryKeys;
   id?: string;
   version?: string;
   onClose?: () => void;
