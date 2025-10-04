@@ -8,11 +8,7 @@ import {
   EditNamePage,
   NamesPage,
   MembersPage,
-  AddMemberPage,
-  EditMemberPage,
   TrainingPage,
-  AddTrainingPage,
-  EditTrainingPage,
   MatchesPage,
   AddMatchPage,
   EditMatchPage,
@@ -237,33 +233,7 @@ const AppRouter = () => {
                 {
                   index: true,
                   element: (
-                    <TrainingPage
-                      queryKey={QUERY_KEYS.TRAINING}
-                      title="Всички тренировки"
-                      addButtonLabel="Добави нова"
-                    />
-                  ),
-                },
-                {
-                  path: 'add',
-                  element: (
-                    <AddTrainingPage
-                      title="Добави тренировка"
-                      description="Моля, проверете дали тренировката вече не е добавена"
-                      parentUrl="/dashboard/training"
-                      queryKey={QUERY_KEYS.TRAINING}
-                    />
-                  ),
-                },
-                {
-                  path: ':id',
-                  element: (
-                    <EditTrainingPage
-                      title="Редактиране на тренировка"
-                      description="Редайктирай данните за тренировката"
-                      parentUrl="/dashboard/training"
-                      queryKey={QUERY_KEYS.TRAINING}
-                    />
+                    <TrainingPage title="Тренировки" addTitle="Добави нова" editTitle="Редактиране на тренировка" />
                   ),
                 },
               ],
@@ -307,29 +277,7 @@ const AppRouter = () => {
                 {
                   index: true,
                   element: (
-                    <MembersPage queryKey={QUERY_KEYS.MEMBERS} title="Всички състезатели" addButtonLabel="Добави нов" />
-                  ),
-                },
-                {
-                  path: 'add',
-                  element: (
-                    <AddMemberPage
-                      title="Добави състезател"
-                      description="Моля, проверете дали състезателят вече не е добавен"
-                      parentUrl="/dashboard/members"
-                      queryKey={QUERY_KEYS.MEMBERS}
-                    />
-                  ),
-                },
-                {
-                  path: ':id',
-                  element: (
-                    <EditMemberPage
-                      title="Редактиране на състезател"
-                      description="Редактирайте информацията на състезателя"
-                      parentUrl="/dashboard/members"
-                      queryKey={QUERY_KEYS.MEMBERS}
-                    />
+                    <MembersPage title="Състезатели" addTitle="Добави нов" editTitle="Редактиране на състезател" />
                   ),
                 },
               ],
@@ -370,12 +318,7 @@ const AppRouter = () => {
                 {
                   index: true,
                   element: (
-                    <VersionPage
-                      queryKey={QUERY_KEYS.VERSION}
-                      title="Версия"
-                      addButtonLabel="Добави версия"
-                      editButtonLabel="Актуализиране на версията"
-                    />
+                    <VersionPage title="Версия" addTitle="Добави версия" editTitle="Актуализиране на версията" />
                   ),
                 },
               ],
