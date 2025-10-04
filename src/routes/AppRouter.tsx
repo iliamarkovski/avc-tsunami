@@ -9,7 +9,6 @@ import {
   TrainingPage,
   MatchesPage,
   UsersPage,
-  EditUserPage,
   VersionPage,
   ProfilePage,
   NewPasswordPage,
@@ -224,18 +223,7 @@ const AppRouter = () => {
               children: [
                 {
                   index: true,
-                  element: <UsersPage queryKey={QUERY_KEYS.USERS} title="Всички потребители" />,
-                },
-                {
-                  path: ':id',
-                  element: (
-                    <EditUserPage
-                      title="Редактиране на потребител"
-                      description="Редактирайте информацията на потребителя"
-                      parentUrl="/dashboard/users"
-                      queryKey={QUERY_KEYS.USERS}
-                    />
-                  ),
+                  element: <UsersPage title="Потребители" editTitle="Редактиране на потребител" />,
                 },
               ],
             },
