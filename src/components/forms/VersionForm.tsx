@@ -29,7 +29,7 @@ type FormValues = z.infer<typeof formSchema>;
 type Props = {
   queryKey: string;
   id?: string;
-  data?: string;
+  version?: string;
   onClose?: () => void;
 };
 
@@ -38,8 +38,8 @@ export type Version = {
   version: string;
 };
 
-const VersionForm = ({ id, queryKey, data, onClose }: Props) => {
-  const [major = '1', minor = '0', patch = '0'] = data?.split('.') ?? [];
+const VersionForm = ({ id, queryKey, version, onClose }: Props) => {
+  const [major = '1', minor = '0', patch = '0'] = version?.split('.') ?? [];
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -123,10 +123,16 @@ const VersionForm = ({ id, queryKey, data, onClose }: Props) => {
           />
         </div>
 
-        <Button type="submit" disabled={isPending} className="!mt-8 w-full">
-          {isPending ? <Loader2 className="animate-spin" /> : null}
-          {id ? 'Запази' : 'Добави'}
-        </Button>
+        <div className="!mt-8 grid grid-cols-2 gap-4">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Отказ
+          </Button>
+
+          <Button type="submit" disabled={isPending}>
+            {isPending ? <Loader2 className="animate-spin" /> : null}
+            {id ? 'Запази' : 'Добави'}
+          </Button>
+        </div>
       </form>
     </Form>
   );
