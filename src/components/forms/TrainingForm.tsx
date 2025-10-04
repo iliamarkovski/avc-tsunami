@@ -1,7 +1,6 @@
 import { addDocument, updateDocument } from '@/api';
 import {
   Button,
-  buttonVariants,
   Form,
   FormControl,
   FormField,
@@ -23,7 +22,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
@@ -39,11 +38,9 @@ const formSchema = z.object({
 export type Training = z.infer<typeof formSchema>;
 type FormValues = Omit<Training, 'id'>;
 
-type Props = Partial<Training> & { id?: string; parentUrl: string; queryKey: string };
+type Props = Partial<Training> & { id?: string; queryKey: string; onClose?: () => void };
 
-const TrainingForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
-  const navigate = useNavigate();
-
+const TrainingForm = ({ id, queryKey, onClose, ...props }: Props) => {
   const { data } = useData();
   const { halls } = data;
 
@@ -65,7 +62,8 @@ const TrainingForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
       }
     },
     onSuccess: () => {
-      navigate(parentUrl);
+      toast.success(`Тренировката е ${id ? 'актуализирана' : 'добавена'} успешно`);
+      onClose?.();
     },
     onError: (error) => {
       console.error('error: ', error);
@@ -123,10 +121,10 @@ const TrainingForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
           )}
         />
 
-        <div className="!mt-8 flex gap-4">
-          <Link to={parentUrl} className={cn(buttonVariants({ variant: 'outline' }))}>
+        <div className="!mt-8 grid grid-cols-2 gap-4">
+          <Button type="button" variant="outline" onClick={onClose}>
             Отказ
-          </Link>
+          </Button>
 
           <Button type="submit" disabled={isPending} className="w-full">
             {isPending ? <Loader2 className="animate-spin" /> : null}
