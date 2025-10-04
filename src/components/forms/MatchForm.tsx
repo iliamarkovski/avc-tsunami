@@ -99,7 +99,7 @@ const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
       }
     },
     onSuccess: () => {
-      toast.success(`Събитието е ${id ? 'редактирано' : 'добавено'} успешно`);
+      toast.success(`Срещата е ${id ? 'редактирана' : 'добавена'} успешно`);
       onClose?.();
     },
     onError: (error) => {
