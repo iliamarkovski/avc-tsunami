@@ -1,7 +1,6 @@
 import { addDocument, updateDocument } from '@/api';
 import {
   Button,
-  buttonVariants,
   Checkbox,
   Form,
   FormControl,
@@ -17,12 +16,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components';
-import { cn } from '@/lib';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
@@ -39,11 +36,9 @@ const formSchema = z.object({
 export type Members = z.infer<typeof formSchema>;
 type FormValues = Omit<Members, 'id'>;
 
-type Props = Partial<Members> & { id?: string; parentUrl: string; queryKey: string };
+type Props = Partial<Members> & { id?: string; parentUrl?: string; queryKey: string; onClose?: () => void };
 
-const MemberForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
-  const navigate = useNavigate();
-
+const MemberForm = ({ id, parentUrl = '/dashboard', queryKey, onClose, ...props }: Props) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -64,7 +59,8 @@ const MemberForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
       }
     },
     onSuccess: () => {
-      navigate(parentUrl);
+      toast.success(`Състезателят е ${id ? 'актуализиран' : 'добавен'} успешно`);
+      onClose?.();
     },
     onError: (error) => {
       console.error('error: ', error);
@@ -155,12 +151,12 @@ const MemberForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
           )}
         />
 
-        <div className="!mt-8 flex gap-4">
-          <Link to={parentUrl} className={cn(buttonVariants({ variant: 'outline' }))}>
+        <div className="!mt-8 grid grid-cols-2 gap-4">
+          <Button type="button" variant="outline" onClick={onClose}>
             Отказ
-          </Link>
+          </Button>
 
-          <Button type="submit" disabled={isPending} className="w-full">
+          <Button type="submit" disabled={isPending}>
             {isPending ? <Loader2 className="animate-spin" /> : null}
             {id ? 'Запази' : 'Добави'}
           </Button>
