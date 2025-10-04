@@ -10,22 +10,23 @@ import {
   EditDialog,
   MemberForm,
 } from '@/components';
+import { QUERY_KEYS } from '@/constants';
 import { useData } from '@/contexts';
 import { cn, getRoleLabel } from '@/lib';
-import { QueryKeys, Roles } from '@/types';
+import { Roles } from '@/types';
 import { ArrowLeft } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
 type Props = {
-  queryKey: QueryKeys;
   title: string;
   addTitle: string;
   editTitle: string;
   parentUrl?: string;
 };
 
-const MembersPage = ({ parentUrl = '/dashboard', queryKey, title, addTitle, editTitle }: Props) => {
+const MembersPage = ({ parentUrl = '/dashboard', title, addTitle, editTitle }: Props) => {
+  const queryKey = QUERY_KEYS.MEMBERS;
   const { data } = useData();
   const { members } = data;
 
