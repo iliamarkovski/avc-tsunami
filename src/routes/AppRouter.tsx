@@ -4,8 +4,6 @@ import {
   ActiveMembersPage,
   LoginPage,
   DashboardNavPage,
-  AddNamePage,
-  EditNamePage,
   NamesPage,
   MembersPage,
   TrainingPage,
@@ -126,27 +124,14 @@ const AppRouter = () => {
               children: [
                 {
                   index: true,
-                  element: <NamesPage queryKey={QUERY_KEYS.TEAMS} title="Всички отбори" addButtonLabel="Добави нов" />,
-                },
-                {
-                  path: 'add',
                   element: (
-                    <AddNamePage
-                      title="Добави отбор"
-                      description="Моля, проверете дали отборът вече не е добавен"
-                      parentUrl="/dashboard/teams"
+                    <NamesPage
                       queryKey={QUERY_KEYS.TEAMS}
-                    />
-                  ),
-                },
-                {
-                  path: ':id',
-                  element: (
-                    <EditNamePage
-                      title="Редактиране на отбор"
-                      description="Редайктирай името на отбора"
-                      parentUrl="/dashboard/teams"
-                      queryKey={QUERY_KEYS.TEAMS}
+                      title="Всички отбори"
+                      addTitle="Добави нов"
+                      editTitle="Редактиране на отбор"
+                      addMessage="Отборът е добавен успешно"
+                      editMessage="Отборът е редактиран успешно"
                     />
                   ),
                 },
@@ -204,27 +189,14 @@ const AppRouter = () => {
               children: [
                 {
                   index: true,
-                  element: <NamesPage queryKey={QUERY_KEYS.HALLS} title="Всички зали" addButtonLabel="Добави нова" />,
-                },
-                {
-                  path: 'add',
                   element: (
-                    <AddNamePage
-                      title="Добави зала"
-                      description="Моля, проверете дали залата вече не е добавена"
-                      parentUrl="/dashboard/halls"
+                    <NamesPage
                       queryKey={QUERY_KEYS.HALLS}
-                    />
-                  ),
-                },
-                {
-                  path: ':id',
-                  element: (
-                    <EditNamePage
-                      title="Редактиране на зала"
-                      description="Редактирайте името на залата"
-                      parentUrl="/dashboard/halls"
-                      queryKey={QUERY_KEYS.HALLS}
+                      title="Всички зали"
+                      addTitle="Добави нова"
+                      editTitle="Редактиране на зала"
+                      addMessage="Залата е добавена успешно"
+                      editMessage="Залата е редактирана успешно"
                     />
                   ),
                 },
