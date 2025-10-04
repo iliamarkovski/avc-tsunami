@@ -1,21 +1,9 @@
 import { addDocument, updateDocument } from '@/api';
-import {
-  Button,
-  buttonVariants,
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  Input,
-} from '@/components';
-import { cn } from '@/lib';
+import { Button, Form, FormControl, FormField, FormItem, FormLabel, FormMessage, Input } from '@/components';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
@@ -27,11 +15,15 @@ const formNames = z.object({
 export type Names = z.infer<typeof formNames>;
 type FormValues = Omit<Names, 'id'>;
 
-type Props = Partial<Names> & { id?: string; parentUrl: string; queryKey: string };
+type Props = Partial<Names> & {
+  id?: string;
+  queryKey: string;
+  onClose?: () => void;
+  addMessage?: string;
+  editMessage?: string;
+};
 
-const NameForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
-  const navigate = useNavigate();
-
+const NameForm = ({ id, queryKey, onClose, editMessage, addMessage, ...props }: Props) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(formNames),
     defaultValues: {
@@ -48,7 +40,8 @@ const NameForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
       }
     },
     onSuccess: () => {
-      navigate(parentUrl);
+      toast.success(`${id ? editMessage : addMessage}`);
+      onClose?.();
     },
     onError: (error) => {
       console.error('error: ', error);
@@ -77,10 +70,10 @@ const NameForm = ({ id, parentUrl, queryKey, ...props }: Props) => {
           )}
         />
 
-        <div className="!mt-8 flex gap-4">
-          <Link to={parentUrl} className={cn(buttonVariants({ variant: 'outline' }))}>
+        <div className="!mt-8 grid grid-cols-2 gap-4">
+          <Button type="button" variant="outline" onClick={onClose}>
             Отказ
-          </Link>
+          </Button>
 
           <Button type="submit" disabled={isPending} className="w-full">
             {isPending ? <Loader2 className="animate-spin" /> : null}
