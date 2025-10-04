@@ -1,7 +1,6 @@
 import { addDocument, updateDocument } from '@/api';
 import {
   Button,
-  buttonVariants,
   Form,
   FormControl,
   FormDescription,
@@ -12,13 +11,11 @@ import {
   Input,
 } from '@/components';
 import { LATEST_VERSION } from '@/constants';
-import { toast } from '@/hooks';
-import { cn } from '@/lib';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { z } from 'zod';
 
 const formSchema = z.object({
@@ -30,10 +27,10 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 type Props = {
-  id?: string;
-  parentUrl: string;
   queryKey: string;
-  version?: string;
+  id?: string;
+  data?: string;
+  onClose?: () => void;
 };
 
 export type Version = {
@@ -41,10 +38,8 @@ export type Version = {
   version: string;
 };
 
-const VersionForm = ({ id, parentUrl, queryKey, version }: Props) => {
-  const navigate = useNavigate();
-
-  const [major = '1', minor = '0', patch = '0'] = version?.split('.') ?? [];
+const VersionForm = ({ id, queryKey, data, onClose }: Props) => {
+  const [major = '1', minor = '0', patch = '0'] = data?.split('.') ?? [];
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -66,15 +61,12 @@ const VersionForm = ({ id, parentUrl, queryKey, version }: Props) => {
       }
     },
     onSuccess: () => {
-      navigate(parentUrl);
+      toast.success('Версията е актуализирана успешно');
+      onClose?.();
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Възникна грешка',
-        description: 'Моля, опитайте отново по-късно.',
-      });
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 
@@ -85,10 +77,7 @@ const VersionForm = ({ id, parentUrl, queryKey, version }: Props) => {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-        <div>
-          <FormLabel>Версия</FormLabel>
-          <FormDescription>Последна версия: {LATEST_VERSION}</FormDescription>
-        </div>
+        <FormDescription>Последна версия: {LATEST_VERSION}</FormDescription>
 
         <div className="flex gap-4">
           <FormField
@@ -134,16 +123,10 @@ const VersionForm = ({ id, parentUrl, queryKey, version }: Props) => {
           />
         </div>
 
-        <div className="!mt-8 flex gap-4">
-          <Link to={parentUrl} className={cn(buttonVariants({ variant: 'outline' }))}>
-            Отказ
-          </Link>
-
-          <Button type="submit" disabled={isPending} className="w-full">
-            {isPending ? <Loader2 className="animate-spin" /> : null}
-            {id ? 'Запази' : 'Добави'}
-          </Button>
-        </div>
+        <Button type="submit" disabled={isPending} className="!mt-8 w-full">
+          {isPending ? <Loader2 className="animate-spin" /> : null}
+          {id ? 'Запази' : 'Добави'}
+        </Button>
       </form>
     </Form>
   );
