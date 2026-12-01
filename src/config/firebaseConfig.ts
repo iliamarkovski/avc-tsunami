@@ -3,7 +3,9 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { environment } from './environment';
 
-const app = initializeApp(environment.firebase);
+export const firebaseConfig = environment.firebase;
+
+const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore();
 auth.languageCode = 'bg';

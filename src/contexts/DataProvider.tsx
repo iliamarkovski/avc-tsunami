@@ -6,6 +6,7 @@ import { getDateByTimestamp } from '@/lib';
 import { Roles } from '@/types';
 import { Timestamp } from 'firebase/firestore';
 import { createContext, ReactNode, useContext, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 
 type Users = {
   customName: string | null;
@@ -71,6 +72,14 @@ const DataContext = createContext<ContextProps | undefined>(undefined);
 const DataProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   const isAuthenticated = !!user;
+  const { pathname } = useLocation();
+  const currentPath = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  const isHomePage = currentPath === '/';
+  const isMatchManagementPage = ['/dashboard/volleymania', '/dashboard/ivl'].includes(currentPath);
+  const needsTeams = isHomePage || currentPath === '/dashboard/teams' || isMatchManagementPage;
+  const needsHalls =
+    isHomePage ||
+    ['/dashboard/halls', '/dashboard/volleymania', '/dashboard/ivl', '/dashboard/training'].includes(currentPath);
 
   const todayStart = useMemo(() => {
     const d = new Date();
@@ -93,13 +102,13 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     QUERY_KEYS.TEAMS,
     undefined,
     undefined,
-    isAuthenticated
+    isAuthenticated && needsTeams
   );
   const { data: halls, loading: hallsLoading } = useLiveData<Names[]>(
     QUERY_KEYS.HALLS,
     undefined,
     undefined,
-    isAuthenticated
+    isAuthenticated && needsHalls
   );
   const { data: members, loading: membersLoading } = useLiveData<Members[]>(
     QUERY_KEYS.MEMBERS,
@@ -111,19 +120,19 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     QUERY_KEYS.TRAINING,
     undefined,
     dateFilter,
-    isAuthenticated
+    isAuthenticated && isHomePage
   );
   const { data: ivl, loading: ivlLoading } = useLiveData<Matches[]>(
     QUERY_KEYS.IVL,
     undefined,
     dateFilter,
-    isAuthenticated
+    isAuthenticated && isHomePage
   );
   const { data: volleymania, loading: volleymaniaLoading } = useLiveData<Matches[]>(
     QUERY_KEYS.VOLLEYMANIA,
     undefined,
     dateFilter,
-    isAuthenticated
+    isAuthenticated && isHomePage
   );
   const { data: users, loading: usersLoading } = useLiveData<Users>(
     QUERY_KEYS.USERS,
@@ -137,23 +146,11 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     undefined,
     isAuthenticated
   );
-  const { data: seasonsVolleymania, loading: seasonsVolleymaniaLoading } = useLiveData<Names[]>(
-    QUERY_KEYS.SEASONS_VOLLEYMANIA,
-    undefined,
-    undefined,
-    isAuthenticated
-  );
-  const { data: seasonsIvl, loading: seasonsIvlLoading } = useLiveData<Names[]>(
-    QUERY_KEYS.SEASONS_IVL,
-    undefined,
-    undefined,
-    isAuthenticated
-  );
 
   const enrichedUsers = useMemo(() => {
-    if (!users?.length || !members?.length) return [];
+    if (!users?.length) return [];
 
-    const memberMap = new Map(members.map((m) => [m.id, m]));
+    const memberMap = new Map((members ?? []).map((m) => [m.id, m]));
 
     return users.map((u) => {
       const member = memberMap.get(u.memberId!);
@@ -197,10 +194,8 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
       users: [...enrichedUsers].sort((a, b) => a.names?.localeCompare(b.names)),
       version: version && version.length > 0 ? { id: version[0].id!, version: version[0].version } : undefined,
       loggedInUser,
-      seasonsVolleymania: [...(seasonsVolleymania ?? defaultData.seasonsVolleymania)].sort((a, b) =>
-        a.name.localeCompare(b.name)
-      ),
-      seasonsIvl: [...(seasonsIvl ?? defaultData.seasonsIvl)].sort((a, b) => a.name.localeCompare(b.name)),
+      seasonsVolleymania: defaultData.seasonsVolleymania,
+      seasonsIvl: defaultData.seasonsIvl,
     };
   }, [teams, halls, members, training, ivl, volleymania, enrichedUsers, version, loggedInUser]);
 
@@ -213,8 +208,6 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     volleymaniaLoading,
     usersLoading,
     versionLoading,
-    seasonsVolleymaniaLoading,
-    seasonsIvlLoading,
   ].some(Boolean);
 
   return <DataContext.Provider value={{ isLoading, data: sortedData }}>{children}</DataContext.Provider>;

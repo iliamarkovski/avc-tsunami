@@ -8,6 +8,19 @@ The `members` collection is intentionally readable without authentication becaus
 
 Deploy the rules with `firebase deploy --only firestore:rules --project <firebase-project-id>` after selecting the intended Firebase project.
 
+## Push notifications
+
+Signed-in users can enable push notifications with the **Известия** switch in the account menu, directly below **Присъствия**. Enabling the switch requests the browser or device's notification permission. Notifications are sent only to devices that opt in: training and IVL events go to all opted-in users, while Volley Mania events go only to users linked to a member record.
+
+To enable push notifications in a Firebase project:
+
+1. Enable Firebase Cloud Messaging and create a Web Push certificate in **Project settings → Cloud Messaging**.
+2. Set `VITE_FIREBASE_VAPID_KEY` (and `VITE_FIREBASE_VAPID_KEY_DEV` for the development Firebase project) to the corresponding public key in the frontend build environment, then rebuild and deploy the app.
+3. Deploy the Cloud Functions with `firebase deploy --only functions --project <firebase-project-id>`. The Firebase CLI must be installed and authenticated, and the project must be on the Blaze plan.
+4. Users must open the app, sign in, and enable notifications on each device. On iOS/iPadOS, the app must be installed on the Home Screen.
+The app's web service worker uses the public Firebase web-app configuration and Firebase Messaging's compat scripts. Push permissions are device/browser-specific. The Cloud Functions keep device tokens in the `pushSubscriptions` collection; Firestore rules should deny client reads and writes to that collection because only the Functions need access to it.
+The app's web service worker uses the public Firebase web-app configuration and Firebase Messaging's compat scripts. Push permissions are device/browser-specific. The Cloud Functions keep device tokens in the `pushSubscriptions` collection; Firestore rules should deny client reads and writes to that collection because only the Functions need access to it.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

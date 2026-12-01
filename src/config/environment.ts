@@ -16,9 +16,8 @@ export const environment = {
       ? import.meta.env.VITE_FIREBASE_MEASUREMENT_ID_DEV
       : import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
   },
-  resetWatchwordUrl: isDev
-    ? import.meta.env.VITE_RESET_WATCHWORD_URL_DEV
-    : import.meta.env.VITE_RESET_WATCHWORD_URL,
+  firebaseVapidKey: isDev ? import.meta.env.VITE_FIREBASE_VAPID_KEY_DEV : import.meta.env.VITE_FIREBASE_VAPID_KEY,
+  resetWatchwordUrl: isDev ? import.meta.env.VITE_RESET_WATCHWORD_URL_DEV : import.meta.env.VITE_RESET_WATCHWORD_URL,
   superAdminId: isDev ? import.meta.env.VITE_SUPER_ADMIN_ID_DEV : import.meta.env.VITE_SUPER_ADMIN_ID,
   defaultHallId: isDev ? import.meta.env.VITE_DEFAULT_HALL_ID_DEV : import.meta.env.VITE_DEFAULT_HALL_ID,
 };

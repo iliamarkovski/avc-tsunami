@@ -7,11 +7,21 @@ import {
   UserCredential,
   User,
 } from 'firebase/auth';
-import { collection, query, where, getDocs, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db, auth } from '@/config';
 import { QUERY_KEYS } from '@/constants';
 import { Roles } from '@/types';
 import { setDocument } from '@/api';
+import { toast } from 'sonner';
+
+const AUTH_REQUEST_TIMEOUT_MS = 30_000;
+
+export class AuthRequestTimeoutError extends Error {
+  constructor() {
+    super('Заявката за вход отнема твърде дълго. Проверете интернет връзката си и опитайте отново.');
+    this.name = 'AuthRequestTimeoutError';
+  }
+}
 
 export type UserInfo = {
   id?: string;
@@ -39,7 +49,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthContextType['user']>(null);
 
   const login = async (email: string, password: string) => {
-    return signInWithEmailAndPassword(auth, email, password);
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    try {
+      return await Promise.race([
+        signInWithEmailAndPassword(auth, email, password),
+        new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(() => reject(new AuthRequestTimeoutError()), AUTH_REQUEST_TIMEOUT_MS);
+        }),
+      ]);
+    } finally {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    }
   };
 
   const createUser = async (email: string, password: string, memberId: string, role?: Roles, customName?: string) => {
@@ -60,16 +83,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const getUser = async (currentUser: User): Promise<UserInfo | null> => {
-    const usersRef = collection(db, QUERY_KEYS.USERS);
-    const q = query(usersRef, where('email', '==', currentUser.email));
-    const querySnapshot = await getDocs(q);
-
-    if (!querySnapshot.empty) {
-      const userDoc = querySnapshot.docs[0];
-      const userData = userDoc.data() as UserInfo;
-      return { ...userData, id: currentUser.uid };
-    }
-    return null;
+    const userSnapshot = await getDoc(doc(db, QUERY_KEYS.USERS, currentUser.uid));
+    return userSnapshot.exists() ? ({ ...userSnapshot.data(), id: currentUser.uid } as UserInfo) : null;
   };
 
   const logout = async () => {
@@ -79,14 +94,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setIsLoading(true);
-      if (currentUser) {
-        const userData = await getUser(currentUser);
-        setUser(userData);
-      } else {
-        localStorage.clear();
+      try {
+        if (currentUser) {
+          const userData = await getUser(currentUser);
+          setUser(userData);
+        } else {
+          localStorage.clear();
+          setUser(null);
+        }
+      } catch (error) {
+        console.error('Failed to load authenticated user:', error);
         setUser(null);
+        toast.error('Неуспешно зареждане на потребителския профил. Моля, опитайте отново.');
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     });
 
     return unsubscribe;

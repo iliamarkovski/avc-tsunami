@@ -16,7 +16,7 @@ import {
   AttendancesPage,
 } from '@/components';
 import { QUERY_KEYS } from '@/constants';
-import { useAuth, useTheme } from '@/contexts';
+import { DataProvider, useAuth, useTheme } from '@/contexts';
 import { RequireAccessRoutes } from '@/routes';
 import { Helmet } from 'react-helmet-async';
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router-dom';
@@ -48,7 +48,16 @@ const AppRouteAccess = ({
   );
 };
 
+const DataProviderLayout = () => (
+  <DataProvider>
+    <Outlet />
+  </DataProvider>
+);
+
 const router = createBrowserRouter([
+  {
+    element: <DataProviderLayout />,
+    children: [
     {
       element: <LoginLayout />,
       children: [
@@ -290,6 +299,8 @@ const router = createBrowserRouter([
         },
       ],
     },
+    ],
+  },
 ]);
 
 const AppRouter = () => {

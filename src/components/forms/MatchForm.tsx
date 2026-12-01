@@ -20,7 +20,7 @@ import {
   IconLink,
 } from '@/components';
 import { TEAM_NAME } from '@/constants';
-import { useData } from '@/contexts';
+import { useAuth, useData } from '@/contexts';
 import { getDateByTimestamp, getFileNameFromUrl } from '@/lib';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -68,6 +68,7 @@ type Props = Partial<Matches> & { id?: string; queryKey: QueryKeys; onClose?: ()
 const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
   const [isLoading, setIsLoading] = useState(false);
 
+  const { user } = useAuth();
   const { data } = useData();
   const { halls, teams } = data;
 
@@ -96,7 +97,10 @@ const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
       if (id) {
         await updateDocument(queryKey, id, data);
       } else {
-        await addDocument(queryKey, data);
+        if (!user?.id) {
+          throw new Error('Неуспешно установяване на създателя на събитието.');
+        }
+        await addDocument(queryKey, { ...data, createdBy: user.id });
       }
     },
     onSuccess: () => {
