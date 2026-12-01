@@ -101,7 +101,7 @@ export const getPushNotificationsEnabled = async () => {
   return response.data.enabled;
 };
 
-export const enablePushNotifications = async () => {
+export const requestPushNotificationPermission = async () => {
   const missingApis: string[] = [];
   if (typeof Notification === 'undefined') missingApis.push('Notification API');
   if (!('serviceWorker' in navigator)) missingApis.push('Service Worker API');
@@ -118,6 +118,12 @@ export const enablePushNotifications = async () => {
         ? 'Разрешете известията от настройките на браузъра или устройството.'
         : 'Разрешението за известия не е дадено.'
     );
+  }
+};
+
+export const enablePushNotifications = async () => {
+  if (!('Notification' in window) || Notification.permission !== 'granted') {
+    throw new Error('Разрешението за известия не е дадено.');
   }
 
   const { token } = await getCurrentPushToken();

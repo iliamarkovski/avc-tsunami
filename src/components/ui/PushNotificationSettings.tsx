@@ -6,6 +6,7 @@ import {
   disablePushNotifications,
   enablePushNotifications,
   getPushNotificationsEnabled,
+  requestPushNotificationPermission,
 } from '@/lib/pushNotifications';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -60,9 +61,9 @@ const PushNotificationSettings = () => {
   }, [user?.id]);
 
   const handleToggle = async () => {
-    setIsLoading(true);
     try {
       if (isEnabled) {
+        setIsLoading(true);
         await disablePushNotifications();
         setIsEnabled(false);
         if (user?.id) {
@@ -70,6 +71,8 @@ const PushNotificationSettings = () => {
         }
         toast.success('Известията са изключени.');
       } else {
+        await requestPushNotificationPermission();
+        setIsLoading(true);
         await enablePushNotifications();
         setIsEnabled(true);
         if (user?.id) {
