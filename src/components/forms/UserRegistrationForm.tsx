@@ -90,6 +90,7 @@ const UserRegistrationForm = ({ email }: Props) => {
     undefined,
     !user
   );
+  const sortedMembers = [...members].sort((a, b) => a.names.localeCompare(b.names, 'bg'));
 
   const navigate = useNavigate();
 
@@ -164,7 +165,7 @@ const UserRegistrationForm = ({ email }: Props) => {
                     <SelectValue placeholder="Избери име" />
                   </SelectTrigger>
                   <SelectContent>
-                    {members.map((member) => (
+                    {sortedMembers.map((member) => (
                       <SelectItem key={member.id} value={member.id!}>
                         {member.names}
                       </SelectItem>

@@ -81,6 +81,7 @@ type Props = Partial<Users> & { id?: string; queryKey: QueryKeys; onClose?: () =
 const UserEditForm = ({ id, queryKey, onClose, member, names, role, isAdmin, isSuperAdmin }: Props) => {
   const { data } = useData();
   const { members } = data;
+  const sortedMembers = [...members].sort((a, b) => a.names.localeCompare(b.names, 'bg'));
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formNames),
@@ -144,7 +145,7 @@ const UserEditForm = ({ id, queryKey, onClose, member, names, role, isAdmin, isS
                     <SelectValue placeholder="Избери име" />
                   </SelectTrigger>
                   <SelectContent>
-                    {members.map((member) => (
+                    {sortedMembers.map((member) => (
                       <SelectItem key={member.id} value={member.id!}>
                         {member.names}
                       </SelectItem>
