@@ -167,25 +167,45 @@ const formatEventDate = (dateTime: unknown) => {
   });
 };
 
+const getDocumentName = async (collectionName: 'halls' | 'teams', documentId: unknown) => {
+  if (typeof documentId !== 'string' || documentId.length === 0) {
+    return '';
+  }
+
+  const document = await db.collection(collectionName).doc(documentId).get();
+  const name = document.get('name');
+  return typeof name === 'string' ? name : '';
+};
+
 const notifyNewEvent = async (
   eventType: 'training' | 'ivl' | 'volleymania',
   eventId: string,
-  dateTime: unknown,
-  createdBy: unknown
+  data: FirebaseFirestore.DocumentData
 ) => {
   const notificationTitle = {
     training: 'Нова тренировка',
     ivl: 'Нова среща от IVL',
     volleymania: 'Нова среща от Volley Mania',
   }[eventType];
-  const formattedDate = formatEventDate(dateTime);
-  const notificationBody = formattedDate
-    ? `Добавено е събитие на ${formattedDate}.`
-    : 'Добавено е ново събитие.';
+  const formattedDate = formatEventDate(data.dateTime);
+  const hallName = await getDocumentName('halls', data.hall);
+  const eventDetails = formattedDate ? `На ${formattedDate}` : 'Ново събитие';
+
+  let notificationBody: string;
+  if (eventType === 'training') {
+    notificationBody = `${eventDetails}.${hallName ? ` Зала: ${hallName}.` : ''}`;
+  } else {
+    const opponentName = await getDocumentName('teams', data.opponent);
+    const teams = data.host
+      ? `AVC Tsunami vs ${opponentName || 'съперник'}`
+      : `${opponentName || 'съперник'} vs AVC Tsunami`;
+    notificationBody = `${eventDetails}: ${teams}.${hallName ? ` Зала: ${hallName}.` : ''}`;
+  }
+
   try {
     const subscriptions = await db.collection(PUSH_SUBSCRIPTIONS).get();
     const eligibleSubscriptions = subscriptions.docs.filter(
-      (subscription) => subscription.get('userId') !== createdBy
+      (subscription) => subscription.get('userId') !== data.createdBy
     );
     let recipientSubscriptions = eligibleSubscriptions;
 
@@ -268,7 +288,7 @@ export const notifyNewTraining = onDocumentCreated(
   { document: 'training/{eventId}', region: FUNCTION_REGION },
   async (event) => {
     const data = event.data?.data();
-    await notifyNewEvent('training', event.params.eventId, data?.dateTime, data?.createdBy);
+    await notifyNewEvent('training', event.params.eventId, data ?? {});
   }
 );
 
@@ -276,7 +296,7 @@ export const notifyNewIvlMatch = onDocumentCreated(
   { document: 'ivl/{eventId}', region: FUNCTION_REGION },
   async (event) => {
     const data = event.data?.data();
-    await notifyNewEvent('ivl', event.params.eventId, data?.dateTime, data?.createdBy);
+    await notifyNewEvent('ivl', event.params.eventId, data ?? {});
   }
 );
 
@@ -284,7 +304,7 @@ export const notifyNewVolleyManiaMatch = onDocumentCreated(
   { document: 'volleymania/{eventId}', region: FUNCTION_REGION },
   async (event) => {
     const data = event.data?.data();
-    await notifyNewEvent('volleymania', event.params.eventId, data?.dateTime, data?.createdBy);
+    await notifyNewEvent('volleymania', event.params.eventId, data ?? {});
   }
 );
 
