@@ -1,7 +1,9 @@
 import { db } from '@/config';
-import { doc, collection, onSnapshot, query, where, type WhereFilterOp } from 'firebase/firestore';
+import { doc, collection, onSnapshot, query, where, type WhereFilterOp, Query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+
+/* ---------------- TYPES ---------------- */
 
 export type Filter = {
   field: string;
@@ -14,19 +16,19 @@ type LiveDataResult<T> = {
   loading: boolean;
 };
 
-/**
- * Live listener hook for Firestore collections or single documents
- * @param collectionName Firestore collection name
- * @param eventId Optional document ID (fetches a single doc if provided)
- * @param filter Optional filter object (applies only to collection queries)
- */
-export const useLiveData = <T>(collectionName: string, eventId?: string, filter?: Filter): LiveDataResult<T> => {
+/* ---------------- HOOK ---------------- */
+
+export const useLiveData = <T>(
+  collectionName: string,
+  eventId?: string,
+  filters?: Filter[],
+  enabled: boolean = true
+): LiveDataResult<T> => {
   const [data, setData] = useState<T | undefined>(undefined);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
 
   useEffect(() => {
-    if (!collectionName) {
-      console.warn('Invalid collection name provided to useLiveData');
+    if (!enabled || !collectionName) {
       setLoading(false);
       return;
     }
@@ -34,13 +36,18 @@ export const useLiveData = <T>(collectionName: string, eventId?: string, filter?
     setLoading(true);
     let unsubscribe: (() => void) | undefined;
 
+    const handleError = (error: unknown, message: string) => {
+      console.error(message, error);
+      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+      setLoading(false);
+    };
+
     try {
       if (eventId) {
-        // ✅ Single document listener
-        const eventDocRef = doc(db, collectionName, eventId);
+        const docRef = doc(db, collectionName, eventId);
 
         unsubscribe = onSnapshot(
-          eventDocRef,
+          docRef,
           (docSnap) => {
             setData(docSnap.exists() ? (docSnap.data() as T) : undefined);
             setLoading(false);
@@ -48,11 +55,14 @@ export const useLiveData = <T>(collectionName: string, eventId?: string, filter?
           (error) => handleError(error, 'Error fetching single document')
         );
       } else {
-        // ✅ Collection listener (with optional filter)
         const collectionRef = collection(db, collectionName);
-        const q = filter
-          ? query(collectionRef, where(filter.field, filter.operator, filter.value))
-          : query(collectionRef);
+        let q: Query = query(collectionRef);
+
+        if (filters?.length) {
+          filters.forEach((filter) => {
+            q = query(q, where(filter.field, filter.operator, filter.value));
+          });
+        }
 
         unsubscribe = onSnapshot(
           q,
@@ -68,20 +78,13 @@ export const useLiveData = <T>(collectionName: string, eventId?: string, filter?
         );
       }
     } catch (error) {
-      console.error('Unexpected error in useLiveData:', error);
-      handleError(error as Error, 'Unexpected error occurred');
+      handleError(error, 'Unexpected error in useLiveData');
     }
 
     return () => {
       unsubscribe?.();
     };
-  }, [collectionName, eventId, filter?.field, filter?.operator, filter?.value, toast]);
-
-  const handleError = (error: unknown, message: string) => {
-    console.error(message, error);
-    toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
-    setLoading(false);
-  };
+  }, [collectionName, eventId, JSON.stringify(filters), enabled]);
 
   return { data, loading };
 };

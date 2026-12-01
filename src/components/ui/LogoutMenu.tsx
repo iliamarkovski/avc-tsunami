@@ -15,7 +15,7 @@ import {
 import { useAuth, useData } from '@/contexts';
 import { cn, getFirstChars } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
-import { LogOut, UserPen, Wrench } from 'lucide-react';
+import { CalendarCheck, LogOut, UserPen, Wrench } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 const LogoutMenu = () => {
@@ -78,6 +78,19 @@ const LogoutMenu = () => {
                 className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}>
                 <Wrench />
                 Управление
+              </Link>
+            </DropdownMenuItem>
+          </>
+        ) : null}
+        {loggedInUser?.isAdmin ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link
+                to="/attendances"
+                className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}>
+                <CalendarCheck />
+                Присъствия
               </Link>
             </DropdownMenuItem>
           </>

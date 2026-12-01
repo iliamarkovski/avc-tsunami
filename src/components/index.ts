@@ -84,3 +84,4 @@ export * from './pages/MatchesPage';
 export * from './pages/UsersPage';
 export * from './pages/VersionPage';
 export * from './pages/NewPasswordPage';
+export * from './pages/AttendancesPage';

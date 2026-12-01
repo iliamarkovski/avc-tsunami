@@ -13,6 +13,7 @@ import {
   ProfilePage,
   NewPasswordPage,
   LoginLayout,
+  AttendancesPage,
 } from '@/components';
 import { QUERY_KEYS } from '@/constants';
 import { useData, useTheme } from '@/contexts';
@@ -244,6 +245,20 @@ const AppRouter = () => {
                   ),
                 },
               ],
+            },
+          ],
+        },
+        {
+          path: '/Attendances',
+          element: (
+            <RequireAccessRoutes hasAccess={loggedInUser?.isAdmin}>
+              <Outlet />
+            </RequireAccessRoutes>
+          ),
+          children: [
+            {
+              index: true,
+              element: <AttendancesPage />,
             },
           ],
         },
