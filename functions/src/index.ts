@@ -169,7 +169,8 @@ const formatEventDate = (dateTime: unknown) => {
 const notifyNewEvent = async (
   eventType: 'training' | 'ivl' | 'volleymania',
   eventId: string,
-  dateTime: unknown
+  dateTime: unknown,
+  createdBy: unknown
 ) => {
   const notificationTitle = {
     training: 'Нова тренировка',
@@ -180,20 +181,84 @@ const notifyNewEvent = async (
   const notificationBody = formattedDate
     ? `Добавено е събитие на ${formattedDate}.`
     : 'Добавено е ново събитие.';
-  const topic = eventType === 'volleymania' ? REGISTERED_USERS_TOPIC : ALL_EVENTS_TOPIC;
-
   try {
-    await getMessaging().send({
-      topic,
-      data: {
-        title: notificationTitle,
-        body: notificationBody,
-        url: '/?source=push',
-      },
+    const subscriptions = await db.collection(PUSH_SUBSCRIPTIONS).get();
+    const eligibleSubscriptions = subscriptions.docs.filter(
+      (subscription) => subscription.get('userId') !== createdBy
+    );
+    let recipientSubscriptions = eligibleSubscriptions;
+
+    if (eventType === 'volleymania') {
+      const subscribedUserIds = new Set(
+        eligibleSubscriptions
+          .map((subscription) => subscription.get('userId'))
+          .filter((userId): userId is string => typeof userId === 'string')
+      );
+      const registeredUserIds = new Set(
+        (
+          await Promise.all(
+            [...subscribedUserIds].map(async (userId) => ((await isRegisteredUser(userId)) ? userId : null))
+          )
+        ).filter((userId): userId is string => userId !== null)
+      );
+      recipientSubscriptions = eligibleSubscriptions.filter((subscription) =>
+        registeredUserIds.has(subscription.get('userId'))
+      );
+    }
+
+    const tokens = recipientSubscriptions
+      .map((subscription) => ({
+        token: subscription.get('token'),
+        subscription: subscription.ref,
+      }))
+      .filter(
+        (item): item is { token: string; subscription: FirebaseFirestore.DocumentReference } =>
+          typeof item.token === 'string'
+      );
+
+    let invalidTokensRemoved = 0;
+    for (let start = 0; start < tokens.length; start += 500) {
+      const batch = tokens.slice(start, start + 500);
+      const response = await getMessaging().sendEachForMulticast({
+        tokens: batch.map(({ token }) => token),
+        data: {
+          title: notificationTitle,
+          body: notificationBody,
+          url: '/?source=push',
+        },
+      });
+
+      const invalidTokenCodes = new Set([
+        'messaging/invalid-registration-token',
+        'messaging/registration-token-not-registered',
+      ]);
+      const invalidSubscriptions = response.responses.flatMap((item, index) =>
+        item.error && invalidTokenCodes.has(item.error.code) ? [batch[index].subscription] : []
+      );
+      await Promise.all(invalidSubscriptions.map((subscription) => subscription.delete()));
+      invalidTokensRemoved += invalidSubscriptions.length;
+
+      const retryableErrors = response.responses.filter(
+        (item) => item.error && !invalidTokenCodes.has(item.error.code)
+      );
+      if (retryableErrors.length > 0) {
+        logger.error('Failed to send some new-event push notifications.', {
+          eventType,
+          eventId,
+          failedCount: retryableErrors.length,
+        });
+        throw new Error('Failed to send some new-event push notifications.');
+      }
+    }
+
+    logger.info('Sent new-event push notification.', {
+      eventType,
+      eventId,
+      recipientCount: tokens.length,
+      invalidTokensRemoved,
     });
-    logger.info('Sent new-event push notification.', { eventType, eventId, topic });
   } catch (error) {
-    logger.error('Failed to send new-event push notification.', { eventType, eventId, topic, error });
+    logger.error('Failed to send new-event push notification.', { eventType, eventId, error });
     throw error;
   }
 };
@@ -202,7 +267,7 @@ export const notifyNewTraining = onDocumentCreated(
   { document: 'training/{eventId}', region: FUNCTION_REGION },
   async (event) => {
     const data = event.data?.data();
-    await notifyNewEvent('training', event.params.eventId, data?.dateTime);
+    await notifyNewEvent('training', event.params.eventId, data?.dateTime, data?.createdBy);
   }
 );
 
@@ -210,7 +275,7 @@ export const notifyNewIvlMatch = onDocumentCreated(
   { document: 'ivl/{eventId}', region: FUNCTION_REGION },
   async (event) => {
     const data = event.data?.data();
-    await notifyNewEvent('ivl', event.params.eventId, data?.dateTime);
+    await notifyNewEvent('ivl', event.params.eventId, data?.dateTime, data?.createdBy);
   }
 );
 
@@ -218,7 +283,7 @@ export const notifyNewVolleyManiaMatch = onDocumentCreated(
   { document: 'volleymania/{eventId}', region: FUNCTION_REGION },
   async (event) => {
     const data = event.data?.data();
-    await notifyNewEvent('volleymania', event.params.eventId, data?.dateTime);
+    await notifyNewEvent('volleymania', event.params.eventId, data?.dateTime, data?.createdBy);
   }
 );
 

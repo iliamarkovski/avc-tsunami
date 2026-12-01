@@ -16,7 +16,7 @@ import {
   Textarea,
 } from '@/components';
 import { DEFAULT_HALL_ID } from '@/constants';
-import { useData } from '@/contexts';
+import { useAuth, useData } from '@/contexts';
 import { getDateByTimestamp } from '@/lib';
 import { QueryKeys } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -41,6 +41,7 @@ type FormValues = Omit<Training, 'id'>;
 type Props = Partial<Training> & { id?: string; queryKey: QueryKeys; onClose?: () => void };
 
 const TrainingForm = ({ id, queryKey, onClose, ...props }: Props) => {
+  const { user } = useAuth();
   const { data } = useData();
   const { halls } = data;
 
@@ -58,7 +59,10 @@ const TrainingForm = ({ id, queryKey, onClose, ...props }: Props) => {
       if (id) {
         await updateDocument(queryKey, id, data);
       } else {
-        await addDocument(queryKey, data);
+        if (!user?.id) {
+          throw new Error('Неуспешно установяване на създателя на събитието.');
+        }
+        await addDocument(queryKey, { ...data, createdBy: user.id });
       }
     },
     onSuccess: () => {
