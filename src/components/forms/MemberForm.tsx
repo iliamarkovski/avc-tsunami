@@ -29,6 +29,7 @@ const formSchema = z.object({
   role: z.string().min(1, { message: 'Задължително поле' }),
   number: z.string().min(1, { message: 'Задължително поле' }),
   active: z.boolean().default(false).optional(),
+  isPlayingCoach: z.boolean().default(false).optional(),
   captain: z.boolean().default(false).optional(),
   id: z.string().optional(),
   image: z.string().optional(),
@@ -47,6 +48,7 @@ const MemberForm = ({ id, queryKey, onClose, ...props }: Props) => {
       role: props.role ?? '',
       number: props.number ?? '',
       active: props.active ?? false,
+      isPlayingCoach: props.isPlayingCoach ?? false,
       captain: props.captain ?? false,
     },
   });
@@ -137,6 +139,17 @@ const MemberForm = ({ id, queryKey, onClose, ...props }: Props) => {
             <Label className="flex cursor-pointer flex-row items-center gap-2 rounded-md border p-4">
               <Checkbox checked={field.value} onCheckedChange={field.onChange} />
               Картотекиран
+            </Label>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="isPlayingCoach"
+          render={({ field }) => (
+            <Label className="flex cursor-pointer flex-row items-center gap-2 rounded-md border p-4">
+              <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+              Играещ треньор
             </Label>
           )}
         />

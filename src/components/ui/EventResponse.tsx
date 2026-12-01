@@ -16,7 +16,7 @@ import {
   DialogDescription,
   Separator,
 } from '@/components';
-import { cn, getRoleLabel } from '@/lib';
+import { cn, isCoachRoleLabel } from '@/lib';
 import { EventOptions } from '@/types';
 import { Info } from 'lucide-react';
 import * as VisuallyHidden from '@radix-ui/react-visually-hidden';
@@ -45,11 +45,11 @@ const OPTIONS: {
 
 const EventResponse = ({ onChange, selectedValue, data, hideSelection = false }: Props) => {
   const votedCoachesWithYes = useMemo(() => {
-    return data?.yes?.filter((item) => item.role === getRoleLabel('coach'));
+    return data?.yes?.filter((item) => isCoachRoleLabel(item.role));
   }, [data]);
 
   const votedCoachesWithNo = useMemo(() => {
-    return data?.no?.filter((item) => item.role === getRoleLabel('coach'));
+    return data?.no?.filter((item) => isCoachRoleLabel(item.role));
   }, [data]);
 
   const lenghtVotedYesLabel = `${data.yes.length - votedCoachesWithYes.length}${votedCoachesWithYes.length > 0 ? ' + Т' : ''}`;
@@ -94,7 +94,7 @@ const EventResponse = ({ onChange, selectedValue, data, hideSelection = false }:
                 <TabsList className="flex w-full">
                   {OPTIONS.map((tab) => {
                     const votedCoaches = useMemo(() => {
-                      return data[tab.value]?.filter((item) => item.role === getRoleLabel('coach'));
+                      return data[tab.value]?.filter((item) => isCoachRoleLabel(item.role));
                     }, [tab]);
 
                     const lengthLabel = `${data[tab.value].length - votedCoaches.length}${votedCoaches.length > 0 ? ' + Т' : ''}`;
@@ -108,11 +108,11 @@ const EventResponse = ({ onChange, selectedValue, data, hideSelection = false }:
                 </TabsList>
                 {OPTIONS.map((tab) => {
                   const votedCoaches = useMemo(() => {
-                    return data[tab.value]?.filter((item) => item.role === getRoleLabel('coach'));
+                    return data[tab.value]?.filter((item) => isCoachRoleLabel(item.role));
                   }, [data]);
 
                   const votedMembers = useMemo(() => {
-                    return data[tab.value]?.filter((item) => item.isMember && item.role !== getRoleLabel('coach'));
+                    return data[tab.value]?.filter((item) => item.isMember && !isCoachRoleLabel(item.role));
                   }, [data]);
 
                   const votedOthers = useMemo(() => {

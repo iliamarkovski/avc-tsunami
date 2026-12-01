@@ -13,7 +13,7 @@ import {
 } from '@/components';
 import { useData } from '@/contexts';
 import { useUsersByResponse } from '@/hooks';
-import { cn, getDataById, wrapUrlsInLinks } from '@/lib';
+import { cn, getDataById, isCoachRole, wrapUrlsInLinks } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
 import { ReactNode, useMemo } from 'react';
 import { google, CalendarEvent } from 'calendar-link';
@@ -128,7 +128,7 @@ const EventItem = ({
   const isAdmin = loggedInUser?.isAdmin || loggedInUser?.isSuperAdmin;
 
   const canVote = useMemo(
-    () => isCurrent && !!loggedInUser && (userRole === 'coach' || !(!isUserActive && isVolleyMania)),
+    () => isCurrent && !!loggedInUser && (isCoachRole(userRole) || !(!isUserActive && isVolleyMania)),
     [isCurrent, loggedInUser, queryKey]
   );
 
@@ -142,7 +142,7 @@ const EventItem = ({
       isFuture &&
       !!loggedInUser &&
       !isEventStarted &&
-      (userRole === 'coach' || !(!isUserActive && isVolleyMania) || isAdmin),
+      (isCoachRole(userRole) || !(!isUserActive && isVolleyMania) || isAdmin),
     [isCurrent, loggedInUser, queryKey]
   );
 

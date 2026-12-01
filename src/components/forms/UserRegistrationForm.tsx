@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   Form,
   FormControl,
   FormField,
@@ -24,7 +25,8 @@ import { OTHER_VALUE, QUERY_KEYS } from '@/constants';
 import { useLiveData } from '@/hooks';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
-import { Roles } from '@/types';
+import { getRoleLabel, isPlayerRole } from '@/lib';
+import { PLAYER_ROLES } from '@/types';
 import { toast } from 'sonner';
 
 type Props = {
@@ -35,7 +37,8 @@ const formSchema = z
   .object({
     member: z.string({ required_error: 'Задължително поле' }),
     customName: z.string().optional(),
-    selectedRole: z.string().optional(),
+    selectedRole: z.enum(PLAYER_ROLES).optional(),
+    isPlayingCoach: z.boolean().default(false),
     password: z
       .string()
       .min(1, { message: 'Задължително поле' })
@@ -75,6 +78,10 @@ const formSchema = z
       path: ['selectedRole'],
     }
   )
+  .refine((data) => !data.isPlayingCoach || data.member !== OTHER_VALUE || isPlayerRole(data.selectedRole ?? ''), {
+    message: 'Играещ треньор трябва да има игрова позиция',
+    path: ['isPlayingCoach'],
+  })
   .refine((data) => data.password !== import.meta.env.VITE_UNI_PASS, {
     message: 'Моля, изберете друга парола',
     path: ['password'],
@@ -96,9 +103,16 @@ const UserRegistrationForm = ({ email }: Props) => {
 
   const createUserMutation = useMutation({
     mutationFn: async (data: FormSchema) => {
-      const { password, member, customName, selectedRole } = data;
+      const { password, member, customName, selectedRole, isPlayingCoach } = data;
 
-      return await createUser(email, password, member, selectedRole as Roles, customName);
+      return await createUser(
+        email,
+        password,
+        member,
+        member === OTHER_VALUE ? selectedRole : undefined,
+        customName,
+        isPlayingCoach
+      );
     },
     onSuccess: (_, variables) => {
       loginMutation.mutate(variables);
@@ -135,9 +149,9 @@ const UserRegistrationForm = ({ email }: Props) => {
       password: '',
       confirmPassword: '',
       customName: '',
+      isPlayingCoach: false,
     },
   });
-
   const handleSubmit = (values: FormSchema) => {
     createUserMutation.mutate(values);
   };
@@ -160,7 +174,16 @@ const UserRegistrationForm = ({ email }: Props) => {
             <FormItem>
               <FormLabel>Име</FormLabel>
               <FormControl>
-                <Select onValueChange={(value) => field.onChange(value)} value={field.value} name={field.name}>
+                <Select
+                  onValueChange={(value) => {
+                    field.onChange(value);
+                    if (value !== OTHER_VALUE) {
+                      form.setValue('selectedRole', undefined);
+                      form.setValue('isPlayingCoach', false);
+                    }
+                  }}
+                  value={field.value}
+                  name={field.name}>
                   <SelectTrigger id="member">
                     <SelectValue placeholder="Избери име" />
                   </SelectTrigger>
@@ -199,27 +222,60 @@ const UserRegistrationForm = ({ email }: Props) => {
               name="selectedRole"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Позиция</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormLabel>Роля</FormLabel>
+                  <Select
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      if (!isPlayerRole(value)) form.setValue('isPlayingCoach', false);
+                    }}
+                    value={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Изберете позиция" />
+                        <SelectValue placeholder="Изберете роля" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="blocker">Блокировач</SelectItem>
-                      <SelectItem value="opposite">Диагонал</SelectItem>
-                      <SelectItem value="libero">Либеро</SelectItem>
-                      <SelectItem value="receiver">Посрещач</SelectItem>
-                      <SelectItem value="setter">Разпределител</SelectItem>
-                      <SelectItem value="coach">Треньор</SelectItem>
+                      {PLAYER_ROLES.map((role) => (
+                        <SelectItem key={role} value={role}>
+                          {getRoleLabel(role)}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            {isPlayerRole(form.watch('selectedRole') ?? '') ? (
+              <FormField
+                control={form.control}
+                name="isPlayingCoach"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center gap-2 rounded-md border p-4">
+                    <FormControl>
+                      <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                    <FormLabel className="!mt-0 cursor-pointer">Играещ треньор</FormLabel>
+                  </FormItem>
+                )}
+              />
+            ) : null}
           </>
+        ) : null}
+        {form.watch('member') !== OTHER_VALUE &&
+        isPlayerRole(sortedMembers.find((member) => member.id === form.watch('member'))?.role ?? '') ? (
+          <FormField
+            control={form.control}
+            name="isPlayingCoach"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center gap-2 rounded-md border p-4">
+                <FormControl>
+                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                </FormControl>
+                <FormLabel className="!mt-0 cursor-pointer">Играещ треньор</FormLabel>
+              </FormItem>
+            )}
+          />
         ) : null}
 
         <FormField

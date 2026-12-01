@@ -50,9 +50,11 @@ const ProfileForm = () => {
   const profileValues = useMemo<User>(
     () => ({
       names: isOtherMember ? loggedInUser?.names : (memberUser?.names ?? loggedInUser?.names),
-      role: isOtherMember
-        ? getRoleLabel(loggedInUser?.role as Roles)
-        : getRoleLabel((memberUser?.role ?? loggedInUser?.role) as Roles),
+      role: loggedInUser?.isPlayingCoach
+        ? getRoleLabel(loggedInUser.role)
+        : isOtherMember
+          ? getRoleLabel(loggedInUser?.role as Roles)
+          : getRoleLabel((memberUser?.role ?? loggedInUser?.role) as Roles),
       active: isOtherMember ? false : (memberUser?.active ?? loggedInUser?.isActive),
       captain: isOtherMember ? false : memberUser?.captain,
       number: isOtherMember ? '' : memberUser?.number && +memberUser.number < 0 ? '-' : memberUser?.number,

@@ -12,7 +12,7 @@ import {
 } from '@/components';
 import { QUERY_KEYS } from '@/constants';
 import { EnrichedUser, useData } from '@/contexts';
-import { cn } from '@/lib';
+import { cn, getRoleLabel, isCoachRole } from '@/lib';
 import { ArrowLeft, ArrowUpDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -29,7 +29,7 @@ const getUserTypeCounts = (users: EnrichedUser[]) => {
   return users.reduce(
     (counts, user) => {
       const userType: UserTypes =
-        user.role === 'coach' ? 'coach' : user.isMember ? (user.isActive ? 'active' : 'notActive') : 'other';
+        isCoachRole(user.role) ? 'coach' : user.isMember ? (user.isActive ? 'active' : 'notActive') : 'other';
       counts[userType] = (counts[userType] || 0) + 1;
       return counts;
     },
@@ -39,7 +39,7 @@ const getUserTypeCounts = (users: EnrichedUser[]) => {
 
 // 🧭 Helper: consistent label + numeric order for sorting
 const getUserTypeLabel = (user: EnrichedUser) => {
-  if (user.role === 'coach') return { label: 'Треньор', order: 1 };
+  if (isCoachRole(user.role)) return { label: getRoleLabel(user.role), order: 1 };
   if (user.isMember && user.isActive) return { label: 'Картотекиран', order: 2 };
   if (user.isMember && !user.isActive) return { label: 'Некартотекиран', order: 3 };
   return { label: 'Друг', order: 4 };
@@ -124,7 +124,8 @@ const UsersPage = ({ parentUrl = '/dashboard', title, editTitle }: Props) => {
                           isSuperAdmin={user.isSuperAdmin}
                           member={user.memberId}
                           names={user.names}
-                          role={user.role}
+                          role={user.baseRole}
+                          isPlayingCoach={user.isPlayingCoach}
                           id={user.id}
                           queryKey={queryKey}
                         />

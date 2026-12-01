@@ -29,6 +29,7 @@ export type UserInfo = {
   role: Roles | null;
   customName: string | null;
   memberId: string;
+  isPlayingCoach?: boolean;
   isAdmin: boolean;
   isSuperAdmin: boolean;
   modifiedAt: Timestamp | null;
@@ -36,7 +37,14 @@ export type UserInfo = {
 
 type AuthContextType = {
   login: (email: string, password: string) => Promise<UserCredential>;
-  createUser: (email: string, password: string, memberId: string, role?: Roles, customName?: string) => Promise<User>;
+  createUser: (
+    email: string,
+    password: string,
+    memberId: string,
+    role?: Roles,
+    customName?: string,
+    isPlayingCoach?: boolean
+  ) => Promise<User>;
   logout: () => Promise<void>;
   user: UserInfo | null;
   isLoading: boolean;
@@ -65,7 +73,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const createUser = async (email: string, password: string, memberId: string, role?: Roles, customName?: string) => {
+  const createUser = async (
+    email: string,
+    password: string,
+    memberId: string,
+    role?: Roles,
+    customName?: string,
+    isPlayingCoach = false
+  ) => {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
 
     await setDocument(QUERY_KEYS.USERS, userCredential.user.uid, {
@@ -74,6 +89,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       role: role || null,
       customName: customName || null,
       memberId,
+      isPlayingCoach,
       isAdmin: false,
       isSuperAdmin: false,
       modifiedAt: null,

@@ -81,6 +81,7 @@ const MembersPage = ({ parentUrl = '/dashboard', title, addTitle, editTitle }: P
               <TableHead>Имена</TableHead>
               <TableHead>Позиция</TableHead>
               <TableHead>Картотекиран</TableHead>
+              <TableHead>Играещ треньор</TableHead>
               <TableHead className="!px-0"></TableHead>
               <TableHead className="!px-0"></TableHead>
             </TableRow>
@@ -95,12 +96,14 @@ const MembersPage = ({ parentUrl = '/dashboard', title, addTitle, editTitle }: P
                   </TableCell>
                   <TableCell className="w-max">{getRoleLabel(member.role as Roles)}</TableCell>
                   <TableCell className="w-min text-center">{member.active ? 'Да' : 'Не'}</TableCell>
+                  <TableCell className="w-min text-center">{member.isPlayingCoach ? 'Да' : 'Не'}</TableCell>
                   <TableCell className="sticky right-0 !px-0">
                     <EditDialog title={editTitle}>
                       <MemberForm
                         queryKey={queryKey}
                         id={member.id}
                         active={member.active}
+                        isPlayingCoach={member.isPlayingCoach}
                         captain={member.captain}
                         image={member.image}
                         names={member.names}

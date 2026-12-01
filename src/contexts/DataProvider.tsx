@@ -2,7 +2,7 @@ import { Matches, Members, Names, Training, Version } from '@/components';
 import { QUERY_KEYS } from '@/constants';
 import { useAuth } from '@/contexts';
 import { Filter, useLiveData } from '@/hooks';
-import { getDateByTimestamp } from '@/lib';
+import { getDateByTimestamp, getDisplayedRole, getRoleFormValues } from '@/lib';
 import { Roles } from '@/types';
 import { Timestamp } from 'firebase/firestore';
 import { createContext, ReactNode, useContext, useMemo } from 'react';
@@ -16,6 +16,7 @@ type Users = {
   id: string;
   isAdmin: boolean;
   isSuperAdmin: boolean;
+  isPlayingCoach?: boolean;
   modifiedAt: Timestamp | null;
   image?: string | null;
 }[];
@@ -26,6 +27,8 @@ export type EnrichedUser = {
   email: string;
   names: string;
   role: Roles;
+  baseRole: Roles;
+  isPlayingCoach: boolean;
   isActive: boolean;
   isMember: boolean;
   isAdmin: boolean;
@@ -154,13 +157,17 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
 
     return users.map((u) => {
       const member = memberMap.get(u.memberId!);
+      const baseRole = (member?.role || u.role) as Roles;
+      const roleValues = getRoleFormValues(baseRole, member?.isPlayingCoach ?? u.isPlayingCoach);
 
       return {
         id: u.id,
         memberId: u.memberId,
         email: u.email,
         names: member ? member.names : u.customName || '',
-        role: (member?.role || u.role) as Roles,
+        role: getDisplayedRole(roleValues.role ?? baseRole, roleValues.isPlayingCoach) as Roles,
+        baseRole: roleValues.role ?? baseRole,
+        isPlayingCoach: roleValues.isPlayingCoach,
         isActive: member?.active || false,
         isMember: !!member,
         isAdmin: u.isAdmin,

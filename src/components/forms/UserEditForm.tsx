@@ -18,7 +18,8 @@ import {
 } from '@/components';
 import { OTHER_VALUE, SUPER_ADMIN_ID } from '@/constants';
 import { useData } from '@/contexts';
-import { QueryKeys, Roles } from '@/types';
+import { getRoleFormValues, getRoleLabel, isPlayerRole } from '@/lib';
+import { QueryKeys, Roles, USER_ROLE_SELECTIONS } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { FieldValue, serverTimestamp } from 'firebase/firestore';
@@ -32,6 +33,7 @@ type MappedData = {
   isAdmin: boolean;
   isSuperAdmin: boolean;
   role: Roles | null;
+  isPlayingCoach: boolean;
   memberId: string;
   modifiedAt: {
     isEqual: (other: FieldValue) => boolean;
@@ -42,7 +44,8 @@ const formNames = z
   .object({
     member: z.string({ required_error: 'Задължително поле' }),
     names: z.string().optional(),
-    role: z.string().optional(),
+    role: z.enum(USER_ROLE_SELECTIONS).optional(),
+    isPlayingCoach: z.boolean().default(false),
     isAdmin: z.boolean().default(false),
     isSuperAdmin: z.boolean().default(false),
   })
@@ -71,24 +74,53 @@ const formNames = z
       message: 'Задължително поле',
       path: ['role'],
     }
+  )
+  .refine(
+    (data) => !data.isPlayingCoach || data.member !== OTHER_VALUE || isPlayerRole(data.role ?? ''),
+    {
+      message: 'Играещ треньор трябва да има игрова позиция',
+      path: ['isPlayingCoach'],
+    }
   );
 
 export type Users = z.infer<typeof formNames>;
 type FormValues = Omit<Users, 'id'>;
 
-type Props = Partial<Users> & { id?: string; queryKey: QueryKeys; onClose?: () => void };
+type Props = {
+  id?: string;
+  queryKey: QueryKeys;
+  onClose?: () => void;
+  member?: string;
+  names?: string;
+  role?: Roles | null;
+  isPlayingCoach?: boolean;
+  isAdmin?: boolean;
+  isSuperAdmin?: boolean;
+};
 
-const UserEditForm = ({ id, queryKey, onClose, member, names, role, isAdmin, isSuperAdmin }: Props) => {
+const UserEditForm = ({
+  id,
+  queryKey,
+  onClose,
+  member,
+  names,
+  role,
+  isPlayingCoach,
+  isAdmin,
+  isSuperAdmin,
+}: Props) => {
   const { data } = useData();
   const { members } = data;
   const sortedMembers = [...members].sort((a, b) => a.names.localeCompare(b.names, 'bg'));
+  const roleFormValues = getRoleFormValues(role, isPlayingCoach);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formNames),
     defaultValues: {
       member: member ?? '',
       names: names ?? '',
-      role: role ?? '',
+      role: roleFormValues.role,
+      isPlayingCoach: roleFormValues.isPlayingCoach,
       isAdmin: isAdmin ?? false,
       isSuperAdmin: isSuperAdmin ?? false,
     },
@@ -102,6 +134,7 @@ const UserEditForm = ({ id, queryKey, onClose, member, names, role, isAdmin, isS
           isAdmin: data.isAdmin,
           isSuperAdmin: data.isSuperAdmin,
           role: (data.role as Roles) || null,
+          isPlayingCoach: data.isPlayingCoach,
           memberId: data.member,
           modifiedAt: serverTimestamp(),
         };
@@ -137,7 +170,8 @@ const UserEditForm = ({ id, queryKey, onClose, member, names, role, isAdmin, isS
                   onValueChange={(value) => {
                     field.onChange(value);
                     form.setValue('names', '');
-                    form.setValue('role', '');
+                    form.setValue('role', undefined);
+                    form.setValue('isPlayingCoach', false);
                   }}
                   value={field.value}
                   name={field.name}>
@@ -179,19 +213,24 @@ const UserEditForm = ({ id, queryKey, onClose, member, names, role, isAdmin, isS
               name="role"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Позиция</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormLabel>Роля</FormLabel>
+                  <Select
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      if (!isPlayerRole(value)) form.setValue('isPlayingCoach', false);
+                    }}
+                    value={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Изберете позиция" />
+                        <SelectValue placeholder="Изберете роля" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="blocker">Блокировач</SelectItem>
-                      <SelectItem value="opposite">Диагонал</SelectItem>
-                      <SelectItem value="libero">Либеро</SelectItem>
-                      <SelectItem value="receiver">Посрещач</SelectItem>
-                      <SelectItem value="setter">Разпределител</SelectItem>
+                      <SelectItem value="blocker">{getRoleLabel('blocker')}</SelectItem>
+                      <SelectItem value="opposite">{getRoleLabel('opposite')}</SelectItem>
+                      <SelectItem value="libero">{getRoleLabel('libero')}</SelectItem>
+                      <SelectItem value="receiver">{getRoleLabel('receiver')}</SelectItem>
+                      <SelectItem value="setter">{getRoleLabel('setter')}</SelectItem>
                       <SelectItem value="coach">Треньор</SelectItem>
                     </SelectContent>
                   </Select>
@@ -199,7 +238,36 @@ const UserEditForm = ({ id, queryKey, onClose, member, names, role, isAdmin, isS
                 </FormItem>
               )}
             />
+            {isPlayerRole(form.watch('role') ?? '') ? (
+              <FormField
+                control={form.control}
+                name="isPlayingCoach"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center gap-2 rounded-md border p-4">
+                    <FormControl>
+                      <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                    <FormLabel className="!mt-0 cursor-pointer">Играещ треньор</FormLabel>
+                  </FormItem>
+                )}
+              />
+            ) : null}
           </>
+        ) : null}
+        {form.watch('member') === OTHER_VALUE &&
+        isPlayerRole(form.watch('role') ?? '') ? (
+          <FormField
+            control={form.control}
+            name="isPlayingCoach"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center gap-2 rounded-md border p-4">
+                <FormControl>
+                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                </FormControl>
+                <FormLabel className="!mt-0 cursor-pointer">Играещ треньор</FormLabel>
+              </FormItem>
+            )}
+          />
         ) : null}
 
         <FormField
