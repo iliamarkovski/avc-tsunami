@@ -26,8 +26,11 @@ export const useLiveData = <T>(
 ): LiveDataResult<T> => {
   const [data, setData] = useState<T | undefined>(undefined);
   const [loading, setLoading] = useState(enabled);
+  const [activeEnabled, setActiveEnabled] = useState(enabled);
 
   useEffect(() => {
+    setActiveEnabled(enabled);
+
     if (!enabled || !collectionName) {
       setData(undefined);
       setLoading(false);
@@ -49,9 +52,10 @@ export const useLiveData = <T>(
 
         unsubscribe = onSnapshot(
           docRef,
+          { includeMetadataChanges: true },
           (docSnap) => {
             setData(docSnap.exists() ? (docSnap.data() as T) : undefined);
-            setLoading(false);
+            setLoading(docSnap.metadata.fromCache);
           },
           (error) => handleError(error, 'Error fetching single document')
         );
@@ -67,13 +71,14 @@ export const useLiveData = <T>(
 
         unsubscribe = onSnapshot(
           q,
+          { includeMetadataChanges: true },
           (querySnapshot) => {
             const docsData = querySnapshot.docs.map((doc) => ({
               ...doc.data(),
               id: doc.id,
             }));
             setData(docsData as T);
-            setLoading(false);
+            setLoading(querySnapshot.metadata.fromCache);
           },
           (error) => handleError(error, 'Error fetching collection')
         );
@@ -87,5 +92,5 @@ export const useLiveData = <T>(
     };
   }, [collectionName, eventId, JSON.stringify(filters), enabled]);
 
-  return { data, loading };
+  return { data, loading: enabled && (loading || activeEnabled !== enabled) };
 };

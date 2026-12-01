@@ -16,7 +16,7 @@ import {
   AttendancesPage,
 } from '@/components';
 import { QUERY_KEYS } from '@/constants';
-import { useData, useTheme } from '@/contexts';
+import { useAuth, useTheme } from '@/contexts';
 import { RequireAccessRoutes } from '@/routes';
 import { Helmet } from 'react-helmet-async';
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router-dom';
@@ -33,13 +33,12 @@ const AppRouteAccess = ({
   children: ReactNode;
   redirectPath?: string;
 }) => {
-  const { data } = useData();
-  const { loggedInUser } = data;
+  const { user } = useAuth();
   const hasAccess = {
-    guest: !loggedInUser,
-    authenticated: !!loggedInUser,
-    admin: !!loggedInUser?.isAdmin,
-    superAdmin: !!loggedInUser?.isSuperAdmin,
+    guest: !user,
+    authenticated: !!user,
+    admin: !!user?.isAdmin,
+    superAdmin: !!user?.isSuperAdmin,
   }[accessLevel];
 
   return (
