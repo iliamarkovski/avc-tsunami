@@ -49,11 +49,13 @@ const ProfileForm = () => {
 
   const profileValues = useMemo<User>(
     () => ({
-      names: isOtherMember ? loggedInUser?.names : memberUser?.names,
-      role: isOtherMember ? getRoleLabel(loggedInUser?.role as Roles) : getRoleLabel(memberUser?.role as Roles),
-      active: isOtherMember ? false : memberUser?.active,
+      names: isOtherMember ? loggedInUser?.names : (memberUser?.names ?? loggedInUser?.names),
+      role: isOtherMember
+        ? getRoleLabel(loggedInUser?.role as Roles)
+        : getRoleLabel((memberUser?.role ?? loggedInUser?.role) as Roles),
+      active: isOtherMember ? false : (memberUser?.active ?? loggedInUser?.isActive),
       captain: isOtherMember ? false : memberUser?.captain,
-      number: isOtherMember ? '' : memberUser?.number && +memberUser.number < 0 ? '' : memberUser?.number,
+      number: isOtherMember ? '' : memberUser?.number && +memberUser.number < 0 ? '-' : memberUser?.number,
       profileImage: loggedInUser?.image || '',
     }),
     [isOtherMember, loggedInUser, memberUser]
@@ -137,7 +139,7 @@ const ProfileForm = () => {
             <FormItem>
               <FormLabel>Номер</FormLabel>
               <FormControl>
-                <Input {...field} type="number" disabled />
+                <Input {...field} type="text" disabled />
               </FormControl>
               <FormMessage />
             </FormItem>

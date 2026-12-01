@@ -55,7 +55,7 @@ export const useLiveData = <T>(
           { includeMetadataChanges: true },
           (docSnap) => {
             setData(docSnap.exists() ? (docSnap.data() as T) : undefined);
-            setLoading(docSnap.metadata.fromCache);
+            setLoading(docSnap.metadata.fromCache && !docSnap.exists());
           },
           (error) => handleError(error, 'Error fetching single document')
         );
@@ -78,7 +78,7 @@ export const useLiveData = <T>(
               id: doc.id,
             }));
             setData(docsData as T);
-            setLoading(querySnapshot.metadata.fromCache);
+            setLoading(querySnapshot.metadata.fromCache && docsData.length === 0);
           },
           (error) => handleError(error, 'Error fetching collection')
         );

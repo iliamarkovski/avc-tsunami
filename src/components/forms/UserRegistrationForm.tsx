@@ -19,7 +19,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useAuth } from '@/contexts';
+import { AuthRequestTimeoutError, useAuth } from '@/contexts';
 import { OTHER_VALUE, QUERY_KEYS } from '@/constants';
 import { useLiveData } from '@/hooks';
 import { useNavigate } from 'react-router-dom';
@@ -117,7 +117,11 @@ const UserRegistrationForm = ({ email }: Props) => {
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+      toast.error(
+        error instanceof AuthRequestTimeoutError
+          ? error.message
+          : 'Възникна грешка. Моля, опитайте отново по-късно.'
+      );
     },
   });
 

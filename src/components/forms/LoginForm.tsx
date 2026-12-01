@@ -12,7 +12,7 @@ import {
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useAuth } from '@/contexts';
+import { AuthRequestTimeoutError, useAuth } from '@/contexts';
 import { UserRegistrationForm } from '@/components';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -52,7 +52,17 @@ const LoginForm = () => {
       navigate('/');
       localStorage.clear();
     },
-    onError: (data: FirebaseError) => {
+    onError: (data: unknown) => {
+      if (data instanceof AuthRequestTimeoutError) {
+        toast.error(data.message);
+        return;
+      }
+
+      if (!(data instanceof FirebaseError)) {
+        toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+        return;
+      }
+
       switch (data.code) {
         case 'auth/user-not-found':
           setShowUserForm(true);
