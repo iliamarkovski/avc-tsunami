@@ -31,9 +31,33 @@ const getPushSubscriptionStatus = httpsCallable<PushSubscriptionStatus, PushSubs
   'getPushSubscriptionStatus'
 );
 
+const getUnsupportedMessagingRequirements = () => {
+  const missing: string[] = [];
+
+  if (!('indexedDB' in window)) missing.push('IndexedDB');
+  if (!navigator.cookieEnabled) missing.push('бисквитки');
+  if (!('serviceWorker' in navigator)) missing.push('Service Worker');
+  if (!('PushManager' in window)) missing.push('Push API');
+  if (!('Notification' in window)) missing.push('Notifications API');
+  if (!('fetch' in window)) missing.push('Fetch API');
+  if (
+    typeof ServiceWorkerRegistration === 'undefined' ||
+    !ServiceWorkerRegistration.prototype.hasOwnProperty('showNotification')
+  ) {
+    missing.push('ServiceWorkerRegistration.showNotification');
+  }
+  if (typeof PushSubscription === 'undefined' || !PushSubscription.prototype.hasOwnProperty('getKey')) {
+    missing.push('PushSubscription.getKey');
+  }
+
+  return missing.length ? missing.join(', ') : 'достъпът до IndexedDB е блокиран';
+};
+
 const getMessagingInstance = async () => {
   if (!(await isSupported())) {
-    throw new Error('Push известията не се поддържат от този браузър.');
+    throw new Error(
+      `Push известията не са достъпни в тази сесия на браузъра. Липсва или е блокирано: ${getUnsupportedMessagingRequirements()}.`
+    );
   }
 
   return getMessaging(getApp());
@@ -78,8 +102,13 @@ export const getPushNotificationsEnabled = async () => {
 };
 
 export const enablePushNotifications = async () => {
-  if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-    throw new Error('Push известията не се поддържат от това устройство.');
+  const missingApis: string[] = [];
+  if (typeof Notification === 'undefined') missingApis.push('Notification API');
+  if (!('serviceWorker' in navigator)) missingApis.push('Service Worker API');
+  if (!window.isSecureContext) missingApis.push('HTTPS');
+
+  if (missingApis.length) {
+    throw new Error(`Push известията не са достъпни. Липсва или е блокирано: ${missingApis.join(', ')}.`);
   }
 
   const permission = await Notification.requestPermission();

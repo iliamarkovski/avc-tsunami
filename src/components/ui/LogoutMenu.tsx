@@ -96,6 +96,7 @@ const LogoutMenu = () => {
             </DropdownMenuItem>
           </>
         ) : null}
+        <DropdownMenuSeparator />
         <PushNotificationSettings />
         <DropdownMenuSeparator />
         <DropdownMenuItem>
