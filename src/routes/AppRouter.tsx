@@ -20,22 +20,45 @@ import { useData, useTheme } from '@/contexts';
 import { RequireAccessRoutes } from '@/routes';
 import { Helmet } from 'react-helmet-async';
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router-dom';
+import { ReactNode } from 'react';
 
-const AppRouter = () => {
+type AccessLevel = 'guest' | 'authenticated' | 'admin' | 'superAdmin';
+
+const AppRouteAccess = ({
+  accessLevel,
+  children,
+  redirectPath,
+}: {
+  accessLevel: AccessLevel;
+  children: ReactNode;
+  redirectPath?: string;
+}) => {
   const { data } = useData();
   const { loggedInUser } = data;
-  const { theme } = useTheme();
+  const hasAccess = {
+    guest: !loggedInUser,
+    authenticated: !!loggedInUser,
+    admin: !!loggedInUser?.isAdmin,
+    superAdmin: !!loggedInUser?.isSuperAdmin,
+  }[accessLevel];
 
-  const router = createBrowserRouter([
+  return (
+    <RequireAccessRoutes hasAccess={hasAccess} redirectPath={redirectPath}>
+      {children}
+    </RequireAccessRoutes>
+  );
+};
+
+const router = createBrowserRouter([
     {
       element: <LoginLayout />,
       children: [
         {
           path: '/login',
           element: (
-            <RequireAccessRoutes hasAccess={!loggedInUser} redirectPath="/">
+            <AppRouteAccess accessLevel="guest" redirectPath="/">
               <Outlet />
-            </RequireAccessRoutes>
+            </AppRouteAccess>
           ),
           children: [
             {
@@ -47,9 +70,9 @@ const AppRouter = () => {
         {
           path: '/new-password',
           element: (
-            <RequireAccessRoutes hasAccess={!loggedInUser} redirectPath="/">
+            <AppRouteAccess accessLevel="guest" redirectPath="/">
               <Outlet />
-            </RequireAccessRoutes>
+            </AppRouteAccess>
           ),
           children: [
             {
@@ -67,9 +90,9 @@ const AppRouter = () => {
         {
           path: '/',
           element: (
-            <RequireAccessRoutes hasAccess={!!loggedInUser}>
+            <AppRouteAccess accessLevel="authenticated">
               <Outlet />
-            </RequireAccessRoutes>
+            </AppRouteAccess>
           ),
           children: [
             {
@@ -81,9 +104,9 @@ const AppRouter = () => {
         {
           path: '/team',
           element: (
-            <RequireAccessRoutes hasAccess={!!loggedInUser}>
+            <AppRouteAccess accessLevel="authenticated">
               <Outlet />
-            </RequireAccessRoutes>
+            </AppRouteAccess>
           ),
           children: [
             {
@@ -95,9 +118,9 @@ const AppRouter = () => {
         {
           path: '/profile',
           element: (
-            <RequireAccessRoutes hasAccess={!!loggedInUser}>
+            <AppRouteAccess accessLevel="authenticated">
               <Outlet />
-            </RequireAccessRoutes>
+            </AppRouteAccess>
           ),
           children: [
             {
@@ -109,9 +132,9 @@ const AppRouter = () => {
         {
           path: '/dashboard',
           element: (
-            <RequireAccessRoutes hasAccess={loggedInUser?.isAdmin}>
+            <AppRouteAccess accessLevel="admin">
               <Outlet />
-            </RequireAccessRoutes>
+            </AppRouteAccess>
           ),
           children: [
             {
@@ -219,9 +242,9 @@ const AppRouter = () => {
             {
               path: 'users',
               element: (
-                <RequireAccessRoutes hasAccess={loggedInUser?.isSuperAdmin}>
+                <AppRouteAccess accessLevel="superAdmin">
                   <Outlet />
-                </RequireAccessRoutes>
+                </AppRouteAccess>
               ),
               children: [
                 {
@@ -233,9 +256,9 @@ const AppRouter = () => {
             {
               path: 'version',
               element: (
-                <RequireAccessRoutes hasAccess={loggedInUser?.isSuperAdmin}>
+                <AppRouteAccess accessLevel="superAdmin">
                   <Outlet />
-                </RequireAccessRoutes>
+                </AppRouteAccess>
               ),
               children: [
                 {
@@ -251,9 +274,9 @@ const AppRouter = () => {
         {
           path: '/Attendances',
           element: (
-            <RequireAccessRoutes hasAccess={loggedInUser?.isAdmin}>
+            <AppRouteAccess accessLevel="admin">
               <Outlet />
-            </RequireAccessRoutes>
+            </AppRouteAccess>
           ),
           children: [
             {
@@ -268,7 +291,10 @@ const AppRouter = () => {
         },
       ],
     },
-  ]);
+]);
+
+const AppRouter = () => {
+  const { theme } = useTheme();
 
   return (
     <>

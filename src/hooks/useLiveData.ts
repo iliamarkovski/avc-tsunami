@@ -29,6 +29,7 @@ export const useLiveData = <T>(
 
   useEffect(() => {
     if (!enabled || !collectionName) {
+      setData(undefined);
       setLoading(false);
       return;
     }

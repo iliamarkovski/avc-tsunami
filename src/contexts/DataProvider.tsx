@@ -70,6 +70,7 @@ const DataContext = createContext<ContextProps | undefined>(undefined);
 
 const DataProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
+  const isAuthenticated = !!user;
 
   const todayStart = useMemo(() => {
     const d = new Date();
@@ -88,26 +89,66 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     [todayStart]
   );
 
-  const { data: teams, loading: teamsLoading } = useLiveData<Names[]>(QUERY_KEYS.TEAMS);
-  const { data: halls, loading: hallsLoading } = useLiveData<Names[]>(QUERY_KEYS.HALLS);
-  const { data: members, loading: membersLoading } = useLiveData<Members[]>(QUERY_KEYS.MEMBERS);
+  const { data: teams, loading: teamsLoading } = useLiveData<Names[]>(
+    QUERY_KEYS.TEAMS,
+    undefined,
+    undefined,
+    isAuthenticated
+  );
+  const { data: halls, loading: hallsLoading } = useLiveData<Names[]>(
+    QUERY_KEYS.HALLS,
+    undefined,
+    undefined,
+    isAuthenticated
+  );
+  const { data: members, loading: membersLoading } = useLiveData<Members[]>(
+    QUERY_KEYS.MEMBERS,
+    undefined,
+    undefined,
+    isAuthenticated
+  );
   const { data: training, loading: trainingLoading } = useLiveData<Training[]>(
     QUERY_KEYS.TRAINING,
     undefined,
-    dateFilter
+    dateFilter,
+    isAuthenticated
   );
-  const { data: ivl, loading: ivlLoading } = useLiveData<Matches[]>(QUERY_KEYS.IVL, undefined, dateFilter);
+  const { data: ivl, loading: ivlLoading } = useLiveData<Matches[]>(
+    QUERY_KEYS.IVL,
+    undefined,
+    dateFilter,
+    isAuthenticated
+  );
   const { data: volleymania, loading: volleymaniaLoading } = useLiveData<Matches[]>(
     QUERY_KEYS.VOLLEYMANIA,
     undefined,
-    dateFilter
+    dateFilter,
+    isAuthenticated
   );
-  const { data: users, loading: usersLoading } = useLiveData<Users>(QUERY_KEYS.USERS);
-  const { data: version, loading: versionLoading } = useLiveData<Version[]>(QUERY_KEYS.VERSION);
+  const { data: users, loading: usersLoading } = useLiveData<Users>(
+    QUERY_KEYS.USERS,
+    undefined,
+    undefined,
+    isAuthenticated
+  );
+  const { data: version, loading: versionLoading } = useLiveData<Version[]>(
+    QUERY_KEYS.VERSION,
+    undefined,
+    undefined,
+    isAuthenticated
+  );
   const { data: seasonsVolleymania, loading: seasonsVolleymaniaLoading } = useLiveData<Names[]>(
-    QUERY_KEYS.SEASONS_VOLLEYMANIA
+    QUERY_KEYS.SEASONS_VOLLEYMANIA,
+    undefined,
+    undefined,
+    isAuthenticated
   );
-  const { data: seasonsIvl, loading: seasonsIvlLoading } = useLiveData<Names[]>(QUERY_KEYS.SEASONS_IVL);
+  const { data: seasonsIvl, loading: seasonsIvlLoading } = useLiveData<Names[]>(
+    QUERY_KEYS.SEASONS_IVL,
+    undefined,
+    undefined,
+    isAuthenticated
+  );
 
   const enrichedUsers = useMemo(() => {
     if (!users?.length || !members?.length) return [];

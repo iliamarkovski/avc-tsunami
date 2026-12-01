@@ -7,6 +7,7 @@ import {
   FormLabel,
   FormMessage,
   Input,
+  Members,
   PasswordInput,
   Select,
   SelectContent,
@@ -18,11 +19,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useAuth, useData } from '@/contexts';
+import { useAuth } from '@/contexts';
+import { OTHER_VALUE, QUERY_KEYS } from '@/constants';
+import { useLiveData } from '@/hooks';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Roles } from '@/types';
-import { OTHER_VALUE } from '@/constants';
 import { toast } from 'sonner';
 
 type Props = {
@@ -81,10 +83,14 @@ const formSchema = z
 export type FormSchema = z.infer<typeof formSchema>;
 
 const UserRegistrationForm = ({ email }: Props) => {
-  const { data } = useData();
-  const { members } = data;
+  const { createUser, login, user } = useAuth();
+  const { data: members = [], loading: isMembersLoading } = useLiveData<Members[]>(
+    QUERY_KEYS.MEMBERS,
+    undefined,
+    undefined,
+    !user
+  );
 
-  const { createUser, login } = useAuth();
   const navigate = useNavigate();
 
   const createUserMutation = useMutation({
@@ -130,6 +136,14 @@ const UserRegistrationForm = ({ email }: Props) => {
   const handleSubmit = (values: FormSchema) => {
     createUserMutation.mutate(values);
   };
+
+  if (isMembersLoading) {
+    return (
+      <div className="flex justify-center">
+        <Loader2 className="animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <Form {...form}>
