@@ -3,7 +3,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import { logger } from 'firebase-functions';
-import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 initializeApp();
@@ -157,14 +157,19 @@ const formatEventDate = (dateTime: unknown) => {
     return '';
   }
 
-  return dateTime.toDate().toLocaleString('bg-BG', {
+  const date = dateTime.toDate();
+  const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Sofia',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  });
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value;
+
+  return `${value('day')}.${value('month')}.${value('year')}г., ${value('hour')}:${value('minute')}ч.`;
 };
 
 const getDocumentName = async (collectionName: 'halls' | 'teams', documentId: unknown) => {
@@ -177,30 +182,87 @@ const getDocumentName = async (collectionName: 'halls' | 'teams', documentId: un
   return typeof name === 'string' ? name : '';
 };
 
+const getEventDetails = async (
+  eventType: 'training' | 'ivl' | 'volleymania',
+  data: FirebaseFirestore.DocumentData
+) => {
+  const formattedDate = formatEventDate(data.dateTime);
+  const hallName = await getDocumentName('halls', data.hall);
+  const eventDetails = formattedDate ? `На ${formattedDate}` : 'Дата не е зададена';
+
+  if (eventType === 'training') {
+    return `${eventDetails}, AVC Tsunami${hallName ? `, зала "${hallName}"` : ''}`;
+  }
+
+  const opponentName = await getDocumentName('teams', data.opponent);
+  const teams = data.host
+    ? `AVC Tsunami срещу ${opponentName || 'съперник'}`
+    : `${opponentName || 'съперник'} срещу AVC Tsunami`;
+  return `${eventDetails}, ${teams}${hallName ? `, зала "${hallName}"` : ''}`;
+};
+
+const getChangedFields = async (
+  eventType: 'training' | 'ivl' | 'volleymania',
+  before: FirebaseFirestore.DocumentData,
+  after: FirebaseFirestore.DocumentData
+) => {
+  const changes: string[] = [];
+
+  if (before.dateTime?.toMillis?.() !== after.dateTime?.toMillis?.()) {
+    changes.push(`дата и час: ${formatEventDate(after.dateTime) || 'не е зададено'}`);
+  }
+  if (before.hall !== after.hall) {
+    const beforeHall = await getDocumentName('halls', before.hall);
+    const afterHall = await getDocumentName('halls', after.hall);
+    changes.push(`зала: ${beforeHall || 'не е зададена'} → ${afterHall || 'не е зададена'}`);
+  }
+
+  if (eventType !== 'training') {
+    if (before.opponent !== after.opponent) {
+      const beforeOpponent = await getDocumentName('teams', before.opponent);
+      const afterOpponent = await getDocumentName('teams', after.opponent);
+      changes.push(`отбор: ${beforeOpponent || 'не е зададен'} → ${afterOpponent || 'не е зададен'}`);
+    }
+    if (before.host !== after.host) {
+      changes.push(`домакин: ${after.host ? 'AVC Tsunami' : 'съперникът'}`);
+    }
+  }
+
+  if ((before.message || '') !== (after.message || '')) {
+    changes.push(after.message ? `съобщение: ${after.message}` : 'съобщението е премахнато');
+  }
+
+  return changes;
+};
+
 const notifyNewEvent = async (
   eventType: 'training' | 'ivl' | 'volleymania',
   eventId: string,
-  data: FirebaseFirestore.DocumentData
+  data: FirebaseFirestore.DocumentData,
+  changeType: 'created' | 'updated' | 'deleted' = 'created',
+  changedFields: string[] = []
 ) => {
-  const notificationTitle = {
-    training: 'Нова тренировка',
-    ivl: 'Нова среща от IVL',
-    volleymania: 'Нова среща от Volley Mania',
+  const eventName = {
+    training: 'тренировка',
+    ivl: 'среща от IVL',
+    volleymania: 'среща от Volley Mania',
   }[eventType];
-  const formattedDate = formatEventDate(data.dateTime);
-  const hallName = await getDocumentName('halls', data.hall);
-  const eventDetails = formattedDate ? `На ${formattedDate}` : 'Ново събитие';
+  const notificationTitle =
+    changeType === 'created'
+      ? `Нова ${eventName}`
+      : changeType === 'updated'
+        ? `Променена ${eventName}`
+        : `Изтрита ${eventName}`;
+  const eventDetails = await getEventDetails(eventType, data);
 
-  let notificationBody: string;
-  if (eventType === 'training') {
-    notificationBody = `${eventDetails}.${hallName ? ` Зала: ${hallName}.` : ''}`;
-  } else {
-    const opponentName = await getDocumentName('teams', data.opponent);
-    const teams = data.host
-      ? `AVC Tsunami vs ${opponentName || 'съперник'}`
-      : `${opponentName || 'съперник'} vs AVC Tsunami`;
-    notificationBody = `${eventDetails}: ${teams}.${hallName ? ` Зала: ${hallName}.` : ''}`;
-  }
+  const notificationBody =
+    changeType === 'created'
+      ? eventDetails
+      : changeType === 'updated'
+        ? changedFields.length > 0
+          ? `${eventDetails}. Променено: ${changedFields.join('; ')}.`
+          : `${eventDetails}. Събитието бе актуализирано.`
+        : eventDetails;
 
   try {
     const subscriptions = await db.collection(PUSH_SUBSCRIPTIONS).get();
@@ -284,29 +346,86 @@ const notifyNewEvent = async (
   }
 };
 
-export const notifyNewTraining = onDocumentCreated(
+const notifyTrainingChanges = onDocumentWritten(
   { document: 'training/{eventId}', region: FUNCTION_REGION },
   async (event) => {
-    const data = event.data?.data();
-    await notifyNewEvent('training', event.params.eventId, data ?? {});
+    const before = event.data?.before;
+    const after = event.data?.after;
+
+    if (!before?.exists && after?.exists) {
+      await notifyNewEvent('training', event.params.eventId, after.data() ?? {}, 'created');
+    } else if (before?.exists && after?.exists) {
+      const changedFields = await getChangedFields(
+        'training',
+        before.data() ?? {},
+        after.data() ?? {}
+      );
+      await notifyNewEvent(
+        'training',
+        event.params.eventId,
+        after.data() ?? {},
+        'updated',
+        changedFields
+      );
+    } else if (before?.exists && !after?.exists) {
+      await notifyNewEvent('training', event.params.eventId, before.data() ?? {}, 'deleted');
+    }
   }
 );
 
-export const notifyNewIvlMatch = onDocumentCreated(
+const notifyIvlChanges = onDocumentWritten(
   { document: 'ivl/{eventId}', region: FUNCTION_REGION },
   async (event) => {
-    const data = event.data?.data();
-    await notifyNewEvent('ivl', event.params.eventId, data ?? {});
+    const before = event.data?.before;
+    const after = event.data?.after;
+
+    if (!before?.exists && after?.exists) {
+      await notifyNewEvent('ivl', event.params.eventId, after.data() ?? {}, 'created');
+    } else if (before?.exists && after?.exists) {
+      const changedFields = await getChangedFields('ivl', before.data() ?? {}, after.data() ?? {});
+      await notifyNewEvent(
+        'ivl',
+        event.params.eventId,
+        after.data() ?? {},
+        'updated',
+        changedFields
+      );
+    } else if (before?.exists && !after?.exists) {
+      await notifyNewEvent('ivl', event.params.eventId, before.data() ?? {}, 'deleted');
+    }
   }
 );
 
-export const notifyNewVolleyManiaMatch = onDocumentCreated(
+const notifyVolleyManiaChanges = onDocumentWritten(
   { document: 'volleymania/{eventId}', region: FUNCTION_REGION },
   async (event) => {
-    const data = event.data?.data();
-    await notifyNewEvent('volleymania', event.params.eventId, data ?? {});
+    const before = event.data?.before;
+    const after = event.data?.after;
+
+    if (!before?.exists && after?.exists) {
+      await notifyNewEvent('volleymania', event.params.eventId, after.data() ?? {}, 'created');
+    } else if (before?.exists && after?.exists) {
+      const changedFields = await getChangedFields(
+        'volleymania',
+        before.data() ?? {},
+        after.data() ?? {}
+      );
+      await notifyNewEvent(
+        'volleymania',
+        event.params.eventId,
+        after.data() ?? {},
+        'updated',
+        changedFields
+      );
+    } else if (before?.exists && !after?.exists) {
+      await notifyNewEvent('volleymania', event.params.eventId, before.data() ?? {}, 'deleted');
+    }
   }
 );
+
+export const notifyNewTraining = notifyTrainingChanges;
+export const notifyNewIvlMatch = notifyIvlChanges;
+export const notifyNewVolleyManiaMatch = notifyVolleyManiaChanges;
 
 export const syncPushSubscriptionOnUserChange = onDocumentWritten(
   { document: 'users/{userId}', region: FUNCTION_REGION },
