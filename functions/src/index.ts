@@ -204,14 +204,14 @@ const getEventDetails = async (
   const eventDetails = formattedDate ? `На ${formattedDate}` : 'Дата не е зададена';
 
   if (eventType === 'training') {
-    return `${eventDetails}, AVC Tsunami${hallName ? `, зала "${hallName}"` : ''}`;
+    return `${eventDetails}, AVC Tsunami${hallName ? `, зала ${hallName}` : ''}`;
   }
 
   const opponentName = await getDocumentName('teams', data.opponent);
   const teams = data.host
     ? `AVC Tsunami срещу ${opponentName || 'съперник'}`
     : `${opponentName || 'съперник'} срещу AVC Tsunami`;
-  return `${eventDetails}, ${teams}${hallName ? `, зала "${hallName}"` : ''}`;
+  return `${eventDetails}, ${teams}${hallName ? `, зала ${hallName}` : ''}`;
 };
 
 const getChangedFields = async (
@@ -238,7 +238,7 @@ const getChangedFields = async (
     const beforeHall = await getDocumentName('halls', before.hall);
     const afterHall = await getDocumentName('halls', after.hall);
     changes.push(
-      `зала "${beforeHall || 'не е зададена'}" → "${afterHall || 'не е зададена'}"`
+      `зала ${beforeHall || 'не е зададена'} → ${afterHall || 'не е зададена'}`
     );
   }
 
