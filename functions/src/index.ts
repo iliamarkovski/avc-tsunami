@@ -172,19 +172,6 @@ const formatEventDate = (dateTime: unknown) => {
   return `${value('day')}.${value('month')}.${value('year')}г., ${value('hour')}:${value('minute')}ч.`;
 };
 
-const formatEventTime = (dateTime: unknown) => {
-  if (!(dateTime instanceof Timestamp)) {
-    return '';
-  }
-
-  const time = dateTime.toDate().toLocaleTimeString('bg-BG', {
-    timeZone: 'Europe/Sofia',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  return `${time}ч.`;
-};
-
 const getDocumentName = async (collectionName: 'halls' | 'teams', documentId: unknown) => {
   if (typeof documentId !== 'string' || documentId.length === 0) {
     return '';
@@ -224,14 +211,8 @@ const getChangedFields = async (
   if (before.dateTime?.toMillis?.() !== after.dateTime?.toMillis?.()) {
     const beforeDate = formatEventDate(before.dateTime);
     const afterDate = formatEventDate(after.dateTime);
-    const beforeTime = formatEventTime(before.dateTime);
-    const afterTime = formatEventTime(after.dateTime);
-    const beforeDateOnly = beforeDate.split('г.,')[0];
-    const afterDateOnly = afterDate.split('г.,')[0];
     changes.push(
-      beforeDateOnly === afterDateOnly
-        ? `${beforeTime} → ${afterTime}`
-        : `${beforeDate || 'не е зададено'} → ${afterDate || 'не е зададено'}`
+      `${beforeDate || 'не е зададено'} → ${afterDate || 'не е зададено'}`
     );
   }
   if (before.hall !== after.hall) {
