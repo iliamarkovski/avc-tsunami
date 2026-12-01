@@ -20,7 +20,7 @@ import { Roles } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -47,17 +47,26 @@ const ProfileForm = () => {
 
   const isOtherMember = loggedInUser?.memberId === OTHER_VALUE;
 
-  const form = useForm<User>({
-    resolver: zodResolver(formNames),
-    defaultValues: {
-      names: isOtherMember ? loggedInUser.names : memberUser?.names,
-      role: isOtherMember ? getRoleLabel(loggedInUser.role) : getRoleLabel(memberUser?.role as Roles),
+  const profileValues = useMemo<User>(
+    () => ({
+      names: isOtherMember ? loggedInUser?.names : memberUser?.names,
+      role: isOtherMember ? getRoleLabel(loggedInUser?.role as Roles) : getRoleLabel(memberUser?.role as Roles),
       active: isOtherMember ? false : memberUser?.active,
       captain: isOtherMember ? false : memberUser?.captain,
       number: isOtherMember ? '' : memberUser?.number && +memberUser.number < 0 ? '' : memberUser?.number,
       profileImage: loggedInUser?.image || '',
-    },
+    }),
+    [isOtherMember, loggedInUser, memberUser]
+  );
+
+  const form = useForm<User>({
+    resolver: zodResolver(formNames),
+    defaultValues: profileValues,
   });
+
+  useEffect(() => {
+    form.reset(profileValues);
+  }, [form, profileValues]);
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (image: string) => {

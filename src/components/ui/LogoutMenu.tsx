@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
   ThemeToggle,
 } from '@/components';
+import { PushNotificationSettings } from './PushNotificationSettings';
 import { useAuth, useData } from '@/contexts';
 import { cn, getFirstChars } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
@@ -95,6 +96,8 @@ const LogoutMenu = () => {
             </DropdownMenuItem>
           </>
         ) : null}
+        <DropdownMenuSeparator />
+        <PushNotificationSettings />
         <DropdownMenuSeparator />
         <DropdownMenuItem>
           <ThemeToggle />
