@@ -230,15 +230,15 @@ const getChangedFields = async (
     const afterDateOnly = afterDate.split('г.,')[0];
     changes.push(
       beforeDateOnly === afterDateOnly
-        ? `${beforeTime} -> ${afterTime}`
-        : `${beforeDate || 'не е зададено'} -> ${afterDate || 'не е зададено'}`
+        ? `${beforeTime} → ${afterTime}`
+        : `${beforeDate || 'не е зададено'} → ${afterDate || 'не е зададено'}`
     );
   }
   if (before.hall !== after.hall) {
     const beforeHall = await getDocumentName('halls', before.hall);
     const afterHall = await getDocumentName('halls', after.hall);
     changes.push(
-      `зала "${beforeHall || 'не е зададена'}" -> "${afterHall || 'не е зададена'}"`
+      `зала "${beforeHall || 'не е зададена'}" → "${afterHall || 'не е зададена'}"`
     );
   }
 
@@ -246,11 +246,11 @@ const getChangedFields = async (
     if (before.opponent !== after.opponent) {
       const beforeOpponent = await getDocumentName('teams', before.opponent);
       const afterOpponent = await getDocumentName('teams', after.opponent);
-      changes.push(`${beforeOpponent || 'съперник'} -> ${afterOpponent || 'съперник'}`);
+      changes.push(`${beforeOpponent || 'съперник'} → ${afterOpponent || 'съперник'}`);
     }
     if (before.host !== after.host) {
       changes.push(
-        `${before.host ? 'AVC Tsunami е домакин' : 'съперникът е домакин'} -> ${
+        `${before.host ? 'AVC Tsunami е домакин' : 'съперникът е домакин'} → ${
           after.host ? 'AVC Tsunami е домакин' : 'съперникът е домакин'
         }`
       );
@@ -260,7 +260,7 @@ const getChangedFields = async (
   if ((before.message || '') !== (after.message || '')) {
     changes.push(
       before.message
-        ? `${before.message} -> ${after.message || 'премахнато'}`
+        ? `${before.message} → ${after.message || 'премахнато'}`
         : `добавено: ${after.message}`
     );
   }
@@ -282,10 +282,10 @@ const notifyNewEvent = async (
   }[eventType];
   const notificationTitle =
     changeType === 'created'
-      ? `Нова ${eventName}`
+      ? `✨ Нова ${eventName}`
       : changeType === 'updated'
-        ? `Променена ${eventName}`
-        : `Изтрита ${eventName}`;
+        ? `📝 Променена ${eventName}`
+        : `❌ Премахната ${eventName}`;
   const eventDetails = await getEventDetails(eventType, data);
 
   const notificationBody =
@@ -293,7 +293,7 @@ const notifyNewEvent = async (
       ? eventDetails
       : changeType === 'updated'
         ? changedFields.length > 0
-          ? `${eventDetails}\n${changedFields.join(', ')}`
+          ? `${eventDetails}\n${changedFields.map((change) => `📝 ${change}`).join('\n')}`
           : eventDetails
         : eventDetails;
 
