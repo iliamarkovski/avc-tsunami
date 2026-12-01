@@ -24,7 +24,7 @@ import { Filter, useLiveData } from '@/hooks';
 import { cn, getDateByTimestamp } from '@/lib';
 import { format } from 'date-fns';
 import { bg } from 'date-fns/locale';
-import { ArrowLeft, ArrowUpDown, CircleCheckBig, Info, SlidersHorizontal, Timer } from 'lucide-react';
+import { ArrowLeft, ArrowUp, CircleCheckBig, Info, SlidersHorizontal, Timer } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -186,13 +186,12 @@ const AttendancesPage = () => {
         className={cn('flex items-center gap-1 whitespace-nowrap', column !== 'names' && 'mx-auto justify-center')}
         onClick={() => handleSort(column)}>
         {label}
-        <ArrowUpDown
-          aria-hidden="true"
-          className={cn(
-            'h-4 w-4 transition-transform',
-            sortConfig.column === column && sortConfig.direction === 'asc' ? 'rotate-180' : ''
-          )}
-        />
+        {sortConfig.column === column ? (
+          <ArrowUp
+            aria-hidden="true"
+            className={cn('size-4 transition-transform', sortConfig.direction === 'desc' && 'rotate-180')}
+          />
+        ) : null}
       </button>
     </TableHead>
   );
@@ -278,9 +277,9 @@ const AttendancesPage = () => {
       <Table>
         <TableHeader>
           <TableRow>
-            {renderSortableHeader('names', 'Име')}
-            {selectedEventTypes.map((type) => renderSortableHeader(type, attendanceLabels[type], type))}
+            {renderSortableHeader('names', 'Имена')}
             {renderSortableHeader('total', 'Общо')}
+            {selectedEventTypes.map((type) => renderSortableHeader(type, attendanceLabels[type], type))}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -345,12 +344,12 @@ const AttendancesPage = () => {
                     </Popover>
                   </div>
                 </TableCell>
+                <TableCell className="text-center">{user.total}</TableCell>
                 {selectedEventTypes.map((type) => (
                   <TableCell key={type} className="text-center">
                     {user[type]}
                   </TableCell>
                 ))}
-                <TableCell className="text-center">{user.total}</TableCell>
               </TableRow>
             ))
           ) : (
