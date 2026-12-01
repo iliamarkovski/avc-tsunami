@@ -158,6 +158,7 @@ const formatEventDate = (dateTime: unknown) => {
   }
 
   return dateTime.toDate().toLocaleString('bg-BG', {
+    timeZone: 'Europe/Sofia',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
