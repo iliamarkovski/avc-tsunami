@@ -24,7 +24,7 @@ import { Filter, useLiveData } from '@/hooks';
 import { cn, getDateByTimestamp } from '@/lib';
 import { format } from 'date-fns';
 import { bg } from 'date-fns/locale';
-import { ArrowLeft, ArrowUpDown, Info, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, CircleCheckBig, Info, SlidersHorizontal, Timer } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -182,10 +182,7 @@ const AttendancesPage = () => {
       aria-sort={sortConfig.column === column ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button
         type="button"
-        className={cn(
-          'flex items-center gap-1 whitespace-nowrap',
-          column !== 'names' && 'mx-auto justify-center'
-        )}
+        className={cn('flex items-center gap-1 whitespace-nowrap', column !== 'names' && 'mx-auto justify-center')}
         onClick={() => handleSort(column)}>
         {label}
         <ArrowUpDown
@@ -318,9 +315,19 @@ const AttendancesPage = () => {
                                   {attendanceLabels[type]} ({events.length})
                                 </p>
                                 {events.length > 0 ? (
-                                  <ul className="list-inside list-disc text-sm text-muted-foreground">
+                                  <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
                                     {events.map((event, index) => (
-                                      <li key={`${type}-${event.dateTime.getTime()}-${index}`}>
+                                      <li
+                                        key={`${type}-${event.dateTime.getTime()}-${index}`}
+                                        className="flex items-center gap-1">
+                                        {event.dateTime.getTime() > Date.now() ? (
+                                          <Timer aria-hidden="true" className="h-4 w-4 shrink-0 text-yellow-500" />
+                                        ) : (
+                                          <CircleCheckBig
+                                            aria-hidden="true"
+                                            className="h-4 w-4 shrink-0 text-green-600"
+                                          />
+                                        )}
                                         {format(event.dateTime, 'dd.MM.yyyy HH:mm')}
                                       </li>
                                     ))}
