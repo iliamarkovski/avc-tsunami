@@ -24,7 +24,7 @@ import { Filter, useLiveData } from '@/hooks';
 import { cn, getDateByTimestamp } from '@/lib';
 import { format } from 'date-fns';
 import { bg } from 'date-fns/locale';
-import { ArrowLeft, ArrowUp, CircleCheckBig, Info, SlidersHorizontal, Timer } from 'lucide-react';
+import { ArrowLeft, ArrowUp, CircleCheckBig, Info, Loader2, SlidersHorizontal, Timer } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -286,7 +286,9 @@ const AttendancesPage = () => {
           {isLoading ? (
             <TableRow>
               <TableCell colSpan={columnCount} className="text-center text-muted-foreground">
-                Зареждане...
+                <div className="flex justify-center">
+                  <Loader2 className="animate-spin" />
+                </div>
               </TableCell>
             </TableRow>
           ) : sortedAttendance.length > 0 ? (
