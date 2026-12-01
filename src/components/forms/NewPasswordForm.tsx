@@ -6,6 +6,7 @@ import { sendPasswordResetEmail, type Auth } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { useMutation } from '@tanstack/react-query';
 import { auth } from '@/config';
+import { environment } from '@/config/environment';
 import { Button, Form, FormControl, FormField, FormItem, FormLabel, FormMessage, Input } from '@/components';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -65,7 +66,7 @@ export const NewPasswordForm = () => {
     const { email } = formData;
 
     const actionCodeSettings: ActionCodeSettings = {
-      url: import.meta.env.VITE_RESET_WATCHWORD_URL,
+      url: environment.resetWatchwordUrl,
       handleCodeInApp: false, // Keep false unless handling within your app
     };
 

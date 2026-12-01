@@ -1,0 +1,119 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(userPath())
+        && (
+          get(userPath()).data.isAdmin == true
+          || get(userPath()).data.isSuperAdmin == true
+        );
+    }
+
+    function isSelfRegistration(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.isAdmin == false
+        && request.resource.data.isSuperAdmin == false
+        && request.resource.data.keys().hasOnly([
+          'createdAt',
+          'email',
+          'role',
+          'customName',
+          'memberId',
+          'isAdmin',
+          'isSuperAdmin',
+          'modifiedAt'
+        ]);
+    }
+
+    function isOwnResponseUpdate() {
+      return isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['responses'])
+        && request.resource.data.responses is map
+        && request.resource.data.responses
+          .diff(resource.data.get('responses', {}))
+          .affectedKeys()
+          .hasOnly([request.auth.uid])
+        && request.resource.data.responses[request.auth.uid] is map
+        && request.resource.data.responses[request.auth.uid].keys().hasOnly(['answer'])
+        && request.resource.data.responses[request.auth.uid].answer in ['yes', 'no'];
+    }
+
+    match /members/{memberId} {
+      // Registration needs the roster before sign-in; Firestore rules cannot hide fields on reads.
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (
+          isSignedIn()
+          && get(userPath()).data.memberId == memberId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['image'])
+          && request.resource.data.image is string
+        );
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() || isSelfRegistration(userId);
+      allow update, delete: if isAdmin();
+    }
+
+    match /training/{eventId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isOwnResponseUpdate();
+    }
+
+    match /ivl/{eventId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isOwnResponseUpdate();
+    }
+
+    match /volleymania/{eventId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isOwnResponseUpdate();
+    }
+
+    match /teams/{documentId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /halls/{documentId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /version/{documentId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /seasonsVolleymania/{documentId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /seasonsIvl/{documentId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

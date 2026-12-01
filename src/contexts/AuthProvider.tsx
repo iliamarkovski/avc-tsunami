@@ -28,7 +28,6 @@ type AuthContextType = {
   login: (email: string, password: string) => Promise<UserCredential>;
   createUser: (email: string, password: string, memberId: string, role?: Roles, customName?: string) => Promise<User>;
   logout: () => Promise<void>;
-  isUserExist: (email: string) => Promise<boolean>;
   user: UserInfo | null;
   isLoading: boolean;
 };
@@ -73,13 +72,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return null;
   };
 
-  const isUserExist = async (email: string) => {
-    const usersRef = collection(db, QUERY_KEYS.USERS);
-    const q = query(usersRef, where('email', '==', email));
-    const querySnapshot = await getDocs(q);
-    return !querySnapshot.empty;
-  };
-
   const logout = async () => {
     await signOut(auth);
   };
@@ -101,7 +93,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ login, createUser, logout, isUserExist, user, isLoading }}>
+    <AuthContext.Provider value={{ login, createUser, logout, user, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

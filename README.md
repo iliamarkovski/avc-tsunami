@@ -1,5 +1,13 @@
 # React + TypeScript + Vite
 
+## Firestore security rules
+
+The default Firestore policy denies access unless a user is signed in. Admin-only writes are checked against the `isAdmin` or `isSuperAdmin` fields in `users/{uid}`. Users can update only their own event response; profile image updates are limited to their own member record.
+
+The `members` collection is intentionally readable without authentication because the account-registration form needs the roster before sign-in. Firestore rules cannot hide selected fields from documents returned by a read, so all fields in these member documents are public. To remove this exception, move registration roster lookup to a trusted backend endpoint.
+
+Deploy the rules with `firebase deploy --only firestore:rules --project <firebase-project-id>` after selecting the intended Firebase project.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

@@ -32,7 +32,7 @@ const formSchema = z.object({
 export type LoginSchema = z.infer<typeof formSchema>;
 
 const LoginForm = () => {
-  const { login, isUserExist } = useAuth();
+  const { login } = useAuth();
   const [showUserForm, setShowUserForm] = useState(false);
   const navigate = useNavigate();
 
@@ -41,25 +41,6 @@ const LoginForm = () => {
     defaultValues: {
       email: '',
       password: '',
-    },
-  });
-
-  const isUserExistMutation = useMutation({
-    mutationFn: async (data: LoginSchema) => {
-      return await isUserExist(data.email);
-    },
-    onSuccess: (userExist) => {
-      if (userExist) {
-        form.setError('password', {
-          type: 'manual',
-          message: 'Грешна парола',
-        });
-      } else {
-        setShowUserForm(true);
-      }
-    },
-    onError: () => {
-      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
     },
   });
 
@@ -73,22 +54,27 @@ const LoginForm = () => {
     },
     onError: (data: FirebaseError) => {
       switch (data.code) {
+        case 'auth/user-not-found':
+          setShowUserForm(true);
+          break;
+
+        case 'auth/invalid-credential':
+        case 'auth/too-many-requests':
+          if (data.code === 'auth/invalid-credential') {
+            form.setError('password', {
+              type: 'manual',
+              message: 'Грешен имейл или парола',
+            });
+          } else {
+            toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно.');
+          }
+          break;
+
         case 'auth/wrong-password':
           form.setError('password', {
             type: 'manual',
             message: 'Грешна парола',
           });
-          break;
-
-        case 'auth/user-not-found':
-          form.setError('email', {
-            type: 'manual',
-            message: 'Потребител с такъв имейл не е намерен',
-          });
-          break;
-
-        case 'auth/too-many-requests':
-          toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно.');
           break;
 
         default:
@@ -98,11 +84,11 @@ const LoginForm = () => {
     },
   });
 
-  const isLoading = isUserExistMutation.isPending || loginMutation.isPending;
+  const isLoading = loginMutation.isPending;
 
   const handleSubmit = (values: LoginSchema) => {
     if (values.password === import.meta.env.VITE_UNI_PASS) {
-      isUserExistMutation.mutate(values);
+      setShowUserForm(true);
     } else {
       loginMutation.mutate(values);
     }
