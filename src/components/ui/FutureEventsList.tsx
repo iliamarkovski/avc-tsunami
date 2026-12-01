@@ -1,8 +1,20 @@
-import { EventMatchItem, EventTrainingItem, Matches, NotFoundEvents, Training } from '@/components';
+import {
+  ArchivedFutureEvents,
+  Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  EventMatchItem,
+  EventTrainingItem,
+  Matches,
+  NotFoundEvents,
+  Training,
+} from '@/components';
 import { QUERY_KEYS } from '@/constants';
 import { useData } from '@/contexts';
 import { getDateByTimestamp, getNameById } from '@/lib';
-import { useMemo } from 'react';
+import { Archive, ArchiveX } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { QueryKeys } from '@/types';
 
 type CommonProps = { badge: string; isCurrent: boolean };
@@ -11,6 +23,7 @@ type EventProps = ({ tag: 'training' } & Training & CommonProps) | ({ tag: 'matc
 const FutureEventsList = () => {
   const { data } = useData();
   const { ivl, volleymania, training, halls, teams } = data;
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
 
   const taggedIvl = useMemo(() => {
     return ivl.map((event, index) => ({
@@ -50,11 +63,37 @@ const FutureEventsList = () => {
   }, [taggedEvents]);
 
   if (sortedEvents.length === 0) {
-    return <NotFoundEvents />;
+    return (
+      <div className="grid gap-4">
+        <Collapsible open={isArchiveOpen} onOpenChange={setIsArchiveOpen} className="relative space-y-4">
+          <CollapsibleContent className="grid gap-4">
+            <ArchivedFutureEvents />
+          </CollapsibleContent>
+          <CollapsibleTrigger asChild>
+            <Button variant="outline" className="sticky bottom-4">
+              {isArchiveOpen ? <ArchiveX /> : <Archive />}
+              {isArchiveOpen ? 'Скрий архив' : 'Архив'}
+            </Button>
+          </CollapsibleTrigger>
+        </Collapsible>
+        <NotFoundEvents />
+      </div>
+    );
   }
 
   return (
     <div className="grid gap-4">
+      <Collapsible open={isArchiveOpen} onOpenChange={setIsArchiveOpen} className="relative space-y-4">
+        <CollapsibleContent className="grid gap-4">
+          <ArchivedFutureEvents />
+        </CollapsibleContent>
+        <CollapsibleTrigger asChild>
+          <Button variant="outline" className="sticky bottom-4">
+            {isArchiveOpen ? <ArchiveX /> : <Archive />}
+            {isArchiveOpen ? 'Скрий архив' : 'Архив'}
+          </Button>
+        </CollapsibleTrigger>
+      </Collapsible>
       {sortedEvents.map((event) => {
         const hall = getNameById(halls, event.hall);
         const dateTime = getDateByTimestamp(event.dateTime);

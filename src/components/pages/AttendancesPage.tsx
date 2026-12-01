@@ -176,8 +176,9 @@ const AttendancesPage = () => {
   const isLoading = isUsersLoading || isTrainingLoading || isVolleyManiaLoading || isIvlLoading;
   const columnCount = selectedEventTypes.length + 2;
 
-  const renderSortableHeader = (column: SortColumn, label: string) => (
+  const renderSortableHeader = (column: SortColumn, label: string, key?: string) => (
     <TableHead
+      key={key}
       className={cn(column !== 'names' && 'text-center')}
       aria-sort={sortConfig.column === column ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button
@@ -278,7 +279,7 @@ const AttendancesPage = () => {
         <TableHeader>
           <TableRow>
             {renderSortableHeader('names', 'Име')}
-            {selectedEventTypes.map((type) => renderSortableHeader(type, attendanceLabels[type]))}
+            {selectedEventTypes.map((type) => renderSortableHeader(type, attendanceLabels[type], type))}
             {renderSortableHeader('total', 'Общо')}
           </TableRow>
         </TableHeader>

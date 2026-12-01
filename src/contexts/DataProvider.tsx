@@ -77,12 +77,14 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     return d;
   }, []);
 
-  const dateFilter: Filter = useMemo(
-    () => ({
-      field: 'dateTime',
-      operator: '>=',
-      value: todayStart,
-    }),
+  const dateFilter: Filter[] = useMemo(
+    () => [
+      {
+        field: 'dateTime',
+        operator: '>=',
+        value: todayStart,
+      },
+    ],
     [todayStart]
   );
 

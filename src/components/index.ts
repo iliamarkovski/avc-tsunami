@@ -54,6 +54,7 @@ export * from './ui/IconLink';
 export * from './ui/ImageCrop';
 export * from './ui/CircularImageCrop';
 export * from './ui/ArchivedEvents';
+export * from './ui/ArchivedFutureEvents';
 export * from './ui/Skeleton';
 export * from './ui/EditDialog';
 export * from './ui/Sonner';

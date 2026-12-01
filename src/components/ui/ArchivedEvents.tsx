@@ -27,12 +27,14 @@ const ArchivedEvents = ({ queryKey, halls, teams }: Props) => {
     return d;
   }, []);
 
-  const dateFilter: Filter = useMemo(
-    () => ({
-      field: 'dateTime',
-      operator: '<',
-      value: todayStart,
-    }),
+  const dateFilter: Filter[] = useMemo(
+    () => [
+      {
+        field: 'dateTime',
+        operator: '<',
+        value: todayStart,
+      },
+    ],
     [todayStart]
   );
 
