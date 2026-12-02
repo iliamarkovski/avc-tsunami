@@ -229,16 +229,7 @@ const getChangedFields = async (
       const afterOpponent = await getDocumentName('teams', after.opponent);
       changes.push(`${beforeOpponent || 'съперник'} → ${afterOpponent || 'съперник'}`);
     }
-    if (before.host !== after.host) {
-      changes.push(
-        `${before.host ? 'AVC Tsunami е домакин' : 'съперникът е домакин'} → ${
-          after.host ? 'AVC Tsunami е домакин' : 'съперникът е домакин'
-        }`
-      );
-    }
-  }
-
-  if ((before.message || '') !== (after.message || '')) {
+  } else if ((before.message || '') !== (after.message || '')) {
     changes.push(
       before.message
         ? `${before.message} → ${after.message || 'премахнато'}`
@@ -373,6 +364,7 @@ export const notifyUpdatedTraining = onDocumentUpdated(
     const before = event.data?.before.data() ?? {};
     const after = event.data?.after.data() ?? {};
     const changedFields = await getChangedFields('training', before, after);
+    if (changedFields.length === 0) return;
     await notifyNewEvent('training', event.params.eventId, after, 'updated', changedFields);
   }
 );
@@ -397,6 +389,7 @@ export const notifyUpdatedIvlMatch = onDocumentUpdated(
     const before = event.data?.before.data() ?? {};
     const after = event.data?.after.data() ?? {};
     const changedFields = await getChangedFields('ivl', before, after);
+    if (changedFields.length === 0) return;
     await notifyNewEvent('ivl', event.params.eventId, after, 'updated', changedFields);
   }
 );
@@ -426,6 +419,7 @@ export const notifyUpdatedVolleyManiaMatch = onDocumentUpdated(
     const before = event.data?.before.data() ?? {};
     const after = event.data?.after.data() ?? {};
     const changedFields = await getChangedFields('volleymania', before, after);
+    if (changedFields.length === 0) return;
     await notifyNewEvent(
       'volleymania',
       event.params.eventId,
