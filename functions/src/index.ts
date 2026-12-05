@@ -3,7 +3,12 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import { logger } from 'firebase-functions';
-import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
+import {
+  onDocumentCreated,
+  onDocumentDeleted,
+  onDocumentUpdated,
+  onDocumentWritten,
+} from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 initializeApp();
@@ -37,8 +42,9 @@ const syncUserTopic = async (userId: string, isMember: boolean) => {
   const subscriptions = await db.collection(PUSH_SUBSCRIPTIONS).where('userId', '==', userId).get();
   const tokens = subscriptions.docs
     .map((subscription) => ({ ref: subscription.ref, token: subscription.get('token') }))
-    .filter((subscription): subscription is { ref: FirebaseFirestore.DocumentReference; token: string } =>
-      typeof subscription.token === 'string'
+    .filter(
+      (subscription): subscription is { ref: FirebaseFirestore.DocumentReference; token: string } =>
+        typeof subscription.token === 'string'
     );
 
   for (let start = 0; start < tokens.length; start += 1000) {
@@ -54,7 +60,10 @@ const syncUserTopic = async (userId: string, isMember: boolean) => {
         );
 
     if (result.failureCount > 0) {
-      const invalidTokenCodes = new Set(['messaging/invalid-registration-token', 'messaging/registration-token-not-registered']);
+      const invalidTokenCodes = new Set([
+        'messaging/invalid-registration-token',
+        'messaging/registration-token-not-registered',
+      ]);
       const invalidTokens = result.errors
         .filter((item) => invalidTokenCodes.has(item.error.code))
         .map((item) => batch[item.index]);
@@ -75,82 +84,76 @@ const syncUserTopic = async (userId: string, isMember: boolean) => {
   }
 };
 
-export const setPushSubscription = onCall<PushSubscriptionRequest>(
-  { region: FUNCTION_REGION },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError('unauthenticated', 'Трябва да сте влезли в профила си.');
-    }
-
-    const { token, enabled } = request.data;
-    if (typeof token !== 'string' || token.length < 20 || token.length > 4096) {
-      throw new HttpsError('invalid-argument', 'Невалиден push token.');
-    }
-    if (typeof enabled !== 'boolean') {
-      throw new HttpsError('invalid-argument', 'Липсва състоянието на push абонамента.');
-    }
-
-    const subscriptionRef = db.collection(PUSH_SUBSCRIPTIONS).doc(getTokenHash(token));
-
-    try {
-      if (!enabled) {
-        const existingSubscription = await subscriptionRef.get();
-        if (existingSubscription.exists && existingSubscription.get('userId') !== request.auth.uid) {
-          throw new HttpsError('permission-denied', 'Този push token е свързан с друг профил.');
-        }
-
-        await getMessaging().unsubscribeFromTopic(token, ALL_EVENTS_TOPIC);
-        await getMessaging().unsubscribeFromTopic(token, REGISTERED_USERS_TOPIC);
-        await subscriptionRef.delete();
-        return { enabled: false };
-      }
-
-      const isMember = await isRegisteredUser(request.auth.uid);
-      await getMessaging().subscribeToTopic(token, ALL_EVENTS_TOPIC);
-      if (isMember) {
-        await getMessaging().subscribeToTopic(token, REGISTERED_USERS_TOPIC);
-      } else {
-        await getMessaging().unsubscribeFromTopic(token, REGISTERED_USERS_TOPIC);
-      }
-
-      await subscriptionRef.set({
-        userId: request.auth.uid,
-        token,
-        updatedAt: Timestamp.now(),
-      });
-
-      return { enabled: true };
-    } catch (error) {
-      if (error instanceof HttpsError) {
-        throw error;
-      }
-
-      logger.error('Failed to update a push subscription.', {
-        uid: request.auth.uid,
-        enabled,
-        error,
-      });
-      throw new HttpsError('internal', 'Неуспешна промяна на абонамента за известия.');
-    }
+export const setPushSubscription = onCall<PushSubscriptionRequest>({ region: FUNCTION_REGION }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Трябва да сте влезли в профила си.');
   }
-);
 
-export const getPushSubscriptionStatus = onCall<{ token?: unknown }>(
-  { region: FUNCTION_REGION },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError('unauthenticated', 'Трябва да сте влезли в профила си.');
-    }
-
-    const { token } = request.data;
-    if (typeof token !== 'string' || token.length < 20 || token.length > 4096) {
-      throw new HttpsError('invalid-argument', 'Невалиден push token.');
-    }
-
-    const subscription = await db.collection(PUSH_SUBSCRIPTIONS).doc(getTokenHash(token)).get();
-    return { enabled: subscription.exists && subscription.get('userId') === request.auth.uid };
+  const { token, enabled } = request.data;
+  if (typeof token !== 'string' || token.length < 20 || token.length > 4096) {
+    throw new HttpsError('invalid-argument', 'Невалиден push token.');
   }
-);
+  if (typeof enabled !== 'boolean') {
+    throw new HttpsError('invalid-argument', 'Липсва състоянието на push абонамента.');
+  }
+
+  const subscriptionRef = db.collection(PUSH_SUBSCRIPTIONS).doc(getTokenHash(token));
+
+  try {
+    if (!enabled) {
+      const existingSubscription = await subscriptionRef.get();
+      if (existingSubscription.exists && existingSubscription.get('userId') !== request.auth.uid) {
+        throw new HttpsError('permission-denied', 'Този push token е свързан с друг профил.');
+      }
+
+      await getMessaging().unsubscribeFromTopic(token, ALL_EVENTS_TOPIC);
+      await getMessaging().unsubscribeFromTopic(token, REGISTERED_USERS_TOPIC);
+      await subscriptionRef.delete();
+      return { enabled: false };
+    }
+
+    const isMember = await isRegisteredUser(request.auth.uid);
+    await getMessaging().subscribeToTopic(token, ALL_EVENTS_TOPIC);
+    if (isMember) {
+      await getMessaging().subscribeToTopic(token, REGISTERED_USERS_TOPIC);
+    } else {
+      await getMessaging().unsubscribeFromTopic(token, REGISTERED_USERS_TOPIC);
+    }
+
+    await subscriptionRef.set({
+      userId: request.auth.uid,
+      token,
+      updatedAt: Timestamp.now(),
+    });
+
+    return { enabled: true };
+  } catch (error) {
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+
+    logger.error('Failed to update a push subscription.', {
+      uid: request.auth.uid,
+      enabled,
+      error,
+    });
+    throw new HttpsError('internal', 'Неуспешна промяна на абонамента за известия.');
+  }
+});
+
+export const getPushSubscriptionStatus = onCall<{ token?: unknown }>({ region: FUNCTION_REGION }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Трябва да сте влезли в профила си.');
+  }
+
+  const { token } = request.data;
+  if (typeof token !== 'string' || token.length < 20 || token.length > 4096) {
+    throw new HttpsError('invalid-argument', 'Невалиден push token.');
+  }
+
+  const subscription = await db.collection(PUSH_SUBSCRIPTIONS).doc(getTokenHash(token)).get();
+  return { enabled: subscription.exists && subscription.get('userId') === request.auth.uid };
+});
 
 const formatEventDate = (dateTime: unknown) => {
   if (!(dateTime instanceof Timestamp)) {
@@ -182,10 +185,7 @@ const getDocumentName = async (collectionName: 'halls' | 'teams', documentId: un
   return typeof name === 'string' ? name : '';
 };
 
-const getEventDetails = async (
-  eventType: 'training' | 'ivl' | 'volleymania',
-  data: FirebaseFirestore.DocumentData
-) => {
+const getEventDetails = async (eventType: 'training' | 'ivl' | 'volleymania', data: FirebaseFirestore.DocumentData) => {
   const formattedDate = formatEventDate(data.dateTime);
   const hallName = await getDocumentName('halls', data.hall);
   const eventDetails = formattedDate ? `На ${formattedDate}` : 'Дата не е зададена';
@@ -211,16 +211,12 @@ const getChangedFields = async (
   if (before.dateTime?.toMillis?.() !== after.dateTime?.toMillis?.()) {
     const beforeDate = formatEventDate(before.dateTime);
     const afterDate = formatEventDate(after.dateTime);
-    changes.push(
-      `${beforeDate || 'не е зададено'} → ${afterDate || 'не е зададено'}`
-    );
+    changes.push(`${beforeDate || 'не е зададено'} → ${afterDate || 'не е зададено'}`);
   }
   if (before.hall !== after.hall) {
     const beforeHall = await getDocumentName('halls', before.hall);
     const afterHall = await getDocumentName('halls', after.hall);
-    changes.push(
-      `зала ${beforeHall || 'не е зададена'} → ${afterHall || 'не е зададена'}`
-    );
+    changes.push(`зала ${beforeHall || 'не е зададена'} → ${afterHall || 'не е зададена'}`);
   }
 
   if (eventType !== 'training') {
@@ -230,11 +226,7 @@ const getChangedFields = async (
       changes.push(`${beforeOpponent || 'съперник'} → ${afterOpponent || 'съперник'}`);
     }
   } else if ((before.message || '') !== (after.message || '')) {
-    changes.push(
-      before.message
-        ? `${before.message} → ${after.message || 'премахнато'}`
-        : `добавено: ${after.message}`
-    );
+    changes.push(before.message ? `${before.message} → ${after.message || 'отменено'}` : `добавено: ${after.message}`);
   }
 
   return changes;
@@ -257,7 +249,7 @@ const notifyNewEvent = async (
       ? `✨ Нова ${eventName}`
       : changeType === 'updated'
         ? `📝 Променена ${eventName}`
-        : `❌ Премахната ${eventName}`;
+        : `❌ Отменена ${eventName}`;
   const eventDetails = await getEventDetails(eventType, data);
 
   const notificationBody =
@@ -404,12 +396,7 @@ export const notifyDeletedIvlMatch = onDocumentDeleted(
 export const notifyNewVolleyManiaMatch = onDocumentCreated(
   { document: 'volleymania/{eventId}', region: FUNCTION_REGION },
   async (event) => {
-    await notifyNewEvent(
-      'volleymania',
-      event.params.eventId,
-      event.data?.data() ?? {},
-      'created'
-    );
+    await notifyNewEvent('volleymania', event.params.eventId, event.data?.data() ?? {}, 'created');
   }
 );
 
@@ -420,25 +407,14 @@ export const notifyUpdatedVolleyManiaMatch = onDocumentUpdated(
     const after = event.data?.after.data() ?? {};
     const changedFields = await getChangedFields('volleymania', before, after);
     if (changedFields.length === 0) return;
-    await notifyNewEvent(
-      'volleymania',
-      event.params.eventId,
-      after,
-      'updated',
-      changedFields
-    );
+    await notifyNewEvent('volleymania', event.params.eventId, after, 'updated', changedFields);
   }
 );
 
 export const notifyDeletedVolleyManiaMatch = onDocumentDeleted(
   { document: 'volleymania/{eventId}', region: FUNCTION_REGION },
   async (event) => {
-    await notifyNewEvent(
-      'volleymania',
-      event.params.eventId,
-      event.data?.data() ?? {},
-      'deleted'
-    );
+    await notifyNewEvent('volleymania', event.params.eventId, event.data?.data() ?? {}, 'deleted');
   }
 );
 
