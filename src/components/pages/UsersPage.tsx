@@ -28,9 +28,16 @@ type UserTypes = 'coach' | 'active' | 'notActive' | 'other';
 const getUserTypeCounts = (users: EnrichedUser[]) => {
   return users.reduce(
     (counts, user) => {
-      const userType: UserTypes =
-        isCoachRole(user.role) ? 'coach' : user.isMember ? (user.isActive ? 'active' : 'notActive') : 'other';
-      counts[userType] = (counts[userType] || 0) + 1;
+      if (isCoachRole(user.role)) {
+        counts.coach = (counts.coach || 0) + 1;
+      }
+      if (user.isMember && user.isActive) {
+        counts.active = (counts.active || 0) + 1;
+      } else if (user.isMember && !isCoachRole(user.role)) {
+        counts.notActive = (counts.notActive || 0) + 1;
+      } else if (!isCoachRole(user.role)) {
+        counts.other = (counts.other || 0) + 1;
+      }
       return counts;
     },
     {} as Record<UserTypes, number>
@@ -39,7 +46,12 @@ const getUserTypeCounts = (users: EnrichedUser[]) => {
 
 // 🧭 Helper: consistent label + numeric order for sorting
 const getUserTypeLabel = (user: EnrichedUser) => {
-  if (isCoachRole(user.role)) return { label: getRoleLabel(user.role), order: 1 };
+  if (isCoachRole(user.role)) {
+    if (typeof user.role === 'string' && user.role.startsWith('playingCoach:') && user.isMember && user.isActive) {
+      return { label: 'Треньор/Картотекиран', order: 1 };
+    }
+    return { label: getRoleLabel(user.role), order: 1 };
+  }
   if (user.isMember && user.isActive) return { label: 'Картотекиран', order: 2 };
   if (user.isMember && !user.isActive) return { label: 'Некартотекиран', order: 3 };
   return { label: 'Друг', order: 4 };
@@ -139,7 +151,7 @@ const UsersPage = ({ parentUrl = '/dashboard', title, editTitle }: Props) => {
 
           <p className="text-center text-sm text-muted-foreground">
             Общо ({users.length}): Картотекирани: {usersTypes.active || 0} (регистрирани) / {activeMembers.length}{' '}
-            (общо), Некартотекирани: {usersTypes.notActive || 0}, Треньор: {usersTypes.coach || 0}, Други:{' '}
+            (общо), Некартотекирани: {usersTypes.notActive || 0}, Треньори: {usersTypes.coach || 0}, Други:{' '}
             {usersTypes.other || 0}
           </p>
         </>
