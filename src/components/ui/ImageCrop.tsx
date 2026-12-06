@@ -43,11 +43,10 @@ const centerAspectCrop = (mediaWidth: number, mediaHeight: number, aspect: numbe
     mediaHeight
   );
 
-const getCroppedPngImage = async (
+const getCroppedImage = async (
   imageSrc: HTMLImageElement,
-  scaleFactor: number,
   pixelCrop: PixelCrop,
-  maxImageSize: number
+  maxOutputSize = 1024
 ): Promise<string> => {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
@@ -58,32 +57,28 @@ const getCroppedPngImage = async (
 
   const scaleX = imageSrc.naturalWidth / imageSrc.width;
   const scaleY = imageSrc.naturalHeight / imageSrc.height;
+  const sourceWidth = pixelCrop.width * scaleX;
+  const sourceHeight = pixelCrop.height * scaleY;
+  const outputScale = Math.min(1, maxOutputSize / Math.max(sourceWidth, sourceHeight));
 
-  ctx.imageSmoothingEnabled = false;
-  canvas.width = pixelCrop.width;
-  canvas.height = pixelCrop.height;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  canvas.width = Math.max(1, Math.round(sourceWidth * outputScale));
+  canvas.height = Math.max(1, Math.round(sourceHeight * outputScale));
 
   ctx.drawImage(
     imageSrc,
     pixelCrop.x * scaleX,
     pixelCrop.y * scaleY,
-    pixelCrop.width * scaleX,
-    pixelCrop.height * scaleY,
+    sourceWidth,
+    sourceHeight,
     0,
     0,
     canvas.width,
     canvas.height
   );
 
-  const croppedImageUrl = canvas.toDataURL('image/png');
-  const response = await fetch(croppedImageUrl);
-  const blob = await response.blob();
-
-  if (blob.size > maxImageSize) {
-    return await getCroppedPngImage(imageSrc, scaleFactor, pixelCrop, maxImageSize);
-  }
-
-  return croppedImageUrl;
+  return canvas.toDataURL('image/jpeg', 0.92);
 };
 
 type ImageCropContextType = {
@@ -168,7 +163,7 @@ export const ImageCrop = ({
       return;
     }
 
-    const croppedImage = await getCroppedPngImage(imgRef.current, 1, completedCrop, maxImageSize);
+    const croppedImage = await getCroppedImage(imgRef.current, completedCrop, 1024);
 
     onCrop?.(croppedImage);
   };

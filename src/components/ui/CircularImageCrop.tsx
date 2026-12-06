@@ -1,6 +1,6 @@
 import { Button, ImageCrop, ImageCropApply, ImageCropContent, ImageCropReset, Input } from '@/components';
 import { Upload, XIcon } from 'lucide-react';
-import { type ChangeEvent, useState } from 'react';
+import { type ChangeEvent, useEffect, useState } from 'react';
 
 type Props = {
   onChange?: (image: string | null) => void;
@@ -10,6 +10,12 @@ type Props = {
 const CircularImageCrop = ({ value, onChange }: Props) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [croppedImage, setCroppedImage] = useState<string | null>(value ?? null);
+
+  useEffect(() => {
+    if (!selectedFile) {
+      setCroppedImage(value ?? null);
+    }
+  }, [selectedFile, value]);
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -49,7 +55,11 @@ const CircularImageCrop = ({ value, onChange }: Props) => {
   if (croppedImage) {
     return (
       <div className="flex items-center gap-2">
-        <img alt="Cropped" className="overflow-hidden rounded-full" src={croppedImage} />
+        <img
+          alt="Cropped"
+          className="aspect-square size-40 overflow-hidden rounded-full object-cover"
+          src={croppedImage}
+        />
         <Button onClick={handleReset} size="icon" variant="ghost">
           <XIcon className="size-4" />
         </Button>
