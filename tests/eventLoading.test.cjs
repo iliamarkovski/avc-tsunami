@@ -30,11 +30,11 @@ const load = (file, mocks, globals = {}) => {
   return context.exports;
 };
 
-test('homepage event listeners use server-side filters starting at midnight, and other routes do not fetch events', () => {
+test('authenticated routes load upcoming events with server-side filters for the app badge', () => {
   for (const pathname of ['/', '/profile']) {
     const calls = [];
     const { DataProvider } = load('src/contexts/DataProvider.tsx', {
-      react: { ...React, useMemo: (factory) => factory() },
+      react: { ...React, useMemo: (factory) => factory(), useEffect() {} },
       '@/components': ui,
       '@/constants': { QUERY_KEYS: keys },
       '@/contexts': { useAuth: () => ({ user: { id: 'user' } }) },
@@ -44,7 +44,14 @@ test('homepage event listeners use server-side filters starting at midnight, and
           return { data: [], loading: false };
         },
       },
-      '@/lib': {},
+      '@/lib': {
+        getDateByTimestamp: (value) => value,
+        getDisplayedRole: (role) => role,
+        getRoleFormValues: (role) => ({ role, isPlayingCoach: false }),
+        getUnconfirmedEventSummary: () => ({ totalCount: 0 }),
+        isCoachRole: () => false,
+        updateAppBadge: async () => {},
+      },
       '@/hooks/useTodayStart': { useTodayStart: () => today },
       'react-router-dom': { useLocation: () => ({ pathname }) },
     });
@@ -52,7 +59,7 @@ test('homepage event listeners use server-side filters starting at midnight, and
     const events = calls.filter((call) => ['training', 'ivl', 'volleymania'].includes(call.collection));
     assert.equal(events.length, 3);
     for (const call of events) {
-      assert.equal(call.enabled, pathname === '/');
+      assert.equal(call.enabled, true);
       assert.equal(call.filters.length, 1);
       assert.equal(call.filters[0].field, 'dateTime');
       assert.equal(call.filters[0].operator, '>=');

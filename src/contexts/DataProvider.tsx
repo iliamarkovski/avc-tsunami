@@ -2,10 +2,17 @@ import { Matches, Members, Names, Training, Version } from '@/components';
 import { QUERY_KEYS } from '@/constants';
 import { useAuth } from '@/contexts';
 import { Filter, useLiveData } from '@/hooks';
-import { getDateByTimestamp, getDisplayedRole, getRoleFormValues } from '@/lib';
+import {
+  getDateByTimestamp,
+  getDisplayedRole,
+  getRoleFormValues,
+  getUnconfirmedEventSummary,
+  isCoachRole,
+  updateAppBadge,
+} from '@/lib';
 import { Roles } from '@/types';
 import { Timestamp } from 'firebase/firestore';
-import { createContext, ReactNode, useContext, useMemo } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTodayStart } from '@/hooks/useTodayStart';
 
@@ -216,6 +223,16 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     usersLoading,
     versionLoading,
   ].some(Boolean);
+
+  const badgeUserId = !isLoading && loggedInUser?.isMember ? loggedInUser.id : undefined;
+  const canVoteVolleyMania = !!loggedInUser && (loggedInUser.isActive || isCoachRole(loggedInUser.role));
+  const unconfirmedEventCount = getUnconfirmedEventSummary(sortedData, badgeUserId, canVoteVolleyMania).totalCount;
+
+  useEffect(() => {
+    if (!isLoading) {
+      void updateAppBadge(unconfirmedEventCount);
+    }
+  }, [isLoading, unconfirmedEventCount]);
 
   return <DataContext.Provider value={{ isLoading, data: sortedData }}>{children}</DataContext.Provider>;
 };

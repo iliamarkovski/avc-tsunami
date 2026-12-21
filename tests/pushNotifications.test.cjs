@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, '..');
 const createWorker = (clients = []) => {
   const listeners = new Map();
   const calls = [];
+  const badgeUpdates = [];
   let backgroundHandler;
   const notifications = [];
   const registration = {
@@ -22,6 +23,10 @@ const createWorker = (clients = []) => {
     location: {
       href: 'https://app.test/firebase-messaging-sw.js?config=%7B%7D',
       origin: 'https://app.test',
+    },
+    navigator: {
+      setAppBadge: async (count) => { badgeUpdates.push(count); },
+      clearAppBadge: async () => { badgeUpdates.push(0); },
     },
     registration,
     skipWaiting: async () => { calls.push('skipWaiting'); },
@@ -64,6 +69,7 @@ const createWorker = (clients = []) => {
   });
   return {
     calls,
+    badgeUpdates,
     notifications,
     registration,
     background: (payload) => backgroundHandler(payload),
@@ -95,9 +101,20 @@ test('the worker stays alive until the background notification has been displaye
   const displayed = new Promise((resolve) => { finish = resolve; });
   worker.registration.showNotification = () => displayed;
   const result = worker.background({ data: { title: 'Training', url: '/?source=push#event-training-123' } });
-  assert.equal(result, displayed);
+  let isResolved = false;
+  void result.then(() => { isResolved = true; });
+  await Promise.resolve();
+  assert.equal(isResolved, false);
   finish();
   await result;
+  assert.equal(isResolved, true);
+});
+
+test('background pushes set and clear the installed app badge', async () => {
+  const worker = createWorker();
+  await worker.background({ data: { title: 'Training', badgeCount: '4' } });
+  await worker.background({ data: { title: 'Training', badgeCount: '0' } });
+  assert.deepEqual(worker.badgeUpdates, [4, 0]);
 });
 
 test('a cold notification click opens the event URL with its fragment', async () => {
@@ -170,10 +187,12 @@ test('worker updates activate without waiting for all app windows to close', asy
 test('foreground delivery displays a device notification carrying the event URL', async () => {
   let onMessage;
   const notifications = [];
+  const badgeUpdates = [];
   const unsubscribe = () => {};
   const mocks = {
     '@/config': { firebaseConfig: {} },
     '@/config/environment': { environment: {} },
+    '@/lib/updateAppBadge': { updateAppBadge: async (count) => { badgeUpdates.push(count); } },
     'firebase/app': { getApp: () => ({}) },
     'firebase/functions': { getFunctions: () => ({}), httpsCallable: () => () => {} },
     'firebase/messaging': {
@@ -206,8 +225,9 @@ test('foreground delivery displays a device notification carrying the event URL'
   });
   vm.runInNewContext(outputText, context);
   assert.equal(await context.exports.listenForForegroundPushNotifications(), unsubscribe);
-  onMessage({ data: { title: 'Updated training', url: '/?source=push#event-training-123' } });
+  onMessage({ data: { title: 'Updated training', url: '/?source=push#event-training-123', badgeCount: '3' } });
   assert.deepEqual(notifications, [{ title: 'Updated training', url: '/?source=push#event-training-123' }]);
+  assert.deepEqual(badgeUpdates, [3]);
   context.Notification.permission = 'denied';
   onMessage({ data: { title: 'Blocked notification' } });
   assert.equal(notifications.length, 1);

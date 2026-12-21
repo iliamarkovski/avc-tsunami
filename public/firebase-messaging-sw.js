@@ -72,13 +72,38 @@ firebase.initializeApp(JSON.parse(decodeURIComponent(encodedConfig)));
 
 const messaging = firebase.messaging();
 
+const updateAppBadge = async (badgeCount) => {
+  if (!Number.isSafeInteger(badgeCount) || badgeCount < 0) return;
+
+  try {
+    if (badgeCount > 0 && typeof self.navigator.setAppBadge === 'function') {
+      await self.navigator.setAppBadge(badgeCount);
+    } else if (badgeCount === 0 && typeof self.navigator.clearAppBadge === 'function') {
+      await self.navigator.clearAppBadge();
+    } else if (badgeCount === 0 && typeof self.navigator.setAppBadge === 'function') {
+      await self.navigator.setAppBadge(0);
+    }
+  } catch (error) {
+    console.error('Failed to update the app icon badge from a push message:', error);
+  }
+};
+
 messaging.onBackgroundMessage((payload) => {
   const notification = payload.data || {};
   const title = notification.title || 'AVC Tsunami';
 
-  return self.registration.showNotification(title, {
-    body: notification.body || 'Добавено е ново събитие.',
-    icon: '/android-chrome-192x192.png',
-    data: { url: notification.url || '/' },
-  });
+  const badgeCount = Number(notification.badgeCount);
+  const badgeUpdate =
+    notification.badgeCount !== undefined && Number.isSafeInteger(badgeCount) && badgeCount >= 0
+      ? updateAppBadge(badgeCount)
+      : Promise.resolve();
+
+  return Promise.all([
+    badgeUpdate,
+    self.registration.showNotification(title, {
+      body: notification.body || 'Добавено е ново събитие.',
+      icon: '/android-chrome-192x192.png',
+      data: { url: notification.url || '/' },
+    }),
+  ]);
 });

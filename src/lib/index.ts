@@ -11,3 +11,4 @@ export * from './getFileNameFromUrl';
 export * from './wrapUrlsInLinks';
 export * from './versionToNumber';
 export * from './getUnconfirmedEventSummary';
+export * from './updateAppBadge';

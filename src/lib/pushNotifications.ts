@@ -3,6 +3,7 @@ import { environment } from '@/config/environment';
 import { getApp } from 'firebase/app';
 import { deleteToken, getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging';
 import { getFunctions, httpsCallable } from 'firebase/functions';
+import { updateAppBadge } from '@/lib/updateAppBadge';
 
 const FUNCTION_REGION = 'us-central1';
 const PUSH_SERVICE_WORKER = '/firebase-messaging-sw.js';
@@ -96,6 +97,11 @@ export const listenForForegroundPushNotifications = async () => {
   const registration = await registerPushServiceWorker();
 
   return onMessage(messaging, (payload) => {
+    const badgeCount = Number(payload.data?.badgeCount);
+    if (payload.data?.badgeCount !== undefined && Number.isSafeInteger(badgeCount) && badgeCount >= 0) {
+      void updateAppBadge(badgeCount);
+    }
+
     if (Notification.permission !== 'granted') return;
 
     void registration
