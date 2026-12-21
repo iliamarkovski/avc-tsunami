@@ -17,6 +17,7 @@ const ui = new Proxy({}, { get: (_target, name) => name === '__esModule' ? true 
 
 const load = (file, mocks, globals = {}) => {
   const { outputText } = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), {
+    fileName: file,
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 },
   });
   const context = {
@@ -38,8 +39,8 @@ test('homepage event listeners use server-side filters starting at midnight, and
       '@/constants': { QUERY_KEYS: keys },
       '@/contexts': { useAuth: () => ({ user: { id: 'user' } }) },
       '@/hooks': {
-        useLiveData: (collection, _id, filters, enabled) => {
-          calls.push({ collection, filters, enabled });
+        useLiveData: (collection, _id, filters, enabled, options) => {
+          calls.push({ collection, filters, enabled, ...options });
           return { data: [], loading: false };
         },
       },
@@ -56,8 +57,98 @@ test('homepage event listeners use server-side filters starting at midnight, and
       assert.equal(call.filters[0].field, 'dateTime');
       assert.equal(call.filters[0].operator, '>=');
       assert.equal(call.filters[0].value.getTime(), today.getTime());
+      assert.equal(call.retainDataWhenDisabled, true);
     }
   }
+});
+
+test('live event data is retained while disabled and reused when its listener restarts', () => {
+  let cursor = 0;
+  let state = [];
+  let refs = [];
+  let currentEffect;
+  let currentDependencies;
+  let cleanup;
+  let listeners = [];
+  let unsubscribeCount = 0;
+  const { useLiveData } = load('src/hooks/useLiveData.ts', {
+    react: {
+      useState: (initial) => {
+        const index = cursor++;
+        if (!(index in state)) state[index] = initial;
+        return [state[index], (value) => {
+          state[index] = typeof value === 'function' ? value(state[index]) : value;
+        }];
+      },
+      useRef: (initial) => {
+        const index = cursor++;
+        if (!(index in refs)) refs[index] = { current: initial };
+        return refs[index];
+      },
+      useEffect: (effect, dependencies) => {
+        cursor++;
+        currentEffect = { effect, dependencies };
+      },
+    },
+    '@/config': { db: {} },
+    'firebase/firestore': {
+      collection: (_db, name) => name,
+      query: (collection) => collection,
+      onSnapshot: (_query, _options, callback) => {
+        const listener = { callback };
+        listeners.push(listener);
+        return () => { unsubscribeCount++; };
+      },
+    },
+    sonner: { toast: { error() {} } },
+  });
+
+  const render = (enabled, cacheScope = 'user-1') => {
+    cursor = 0;
+    const result = useLiveData('events', undefined, undefined, enabled, {
+      retainDataWhenDisabled: true,
+      cacheScope,
+    });
+    const { effect, dependencies } = currentEffect;
+    const changed = !currentDependencies ||
+      dependencies.some((dependency, index) => !Object.is(dependency, currentDependencies[index]));
+    if (changed) {
+      cleanup?.();
+      cleanup = effect();
+      currentDependencies = dependencies;
+    }
+    return result;
+  };
+
+  render(true);
+  listeners[0].callback({
+    docs: [{ id: 'event-1', data: () => ({ title: 'Practice' }) }],
+    metadata: { fromCache: false },
+  });
+  const latestSnapshot = render(true).data;
+  assert.equal(latestSnapshot.length, 1);
+  assert.equal(latestSnapshot[0].id, 'event-1');
+  assert.equal(latestSnapshot[0].title, 'Practice');
+
+  const disabled = render(false);
+  assert.strictEqual(disabled.data, latestSnapshot);
+  assert.equal(disabled.loading, false);
+  assert.equal(unsubscribeCount, 1);
+
+  const reenabled = render(true);
+  assert.strictEqual(reenabled.data, latestSnapshot);
+  assert.equal(reenabled.loading, false);
+  assert.equal(listeners.length, 2);
+
+  listeners[1].callback({ docs: [], metadata: { fromCache: true } });
+  const cachedRefresh = render(true);
+  assert.strictEqual(cachedRefresh.data, latestSnapshot);
+  assert.equal(cachedRefresh.loading, false);
+
+  listeners[1].callback({ docs: [], metadata: { fromCache: false } });
+  assert.equal(render(true).data.length, 0);
+
+  assert.equal(render(false, 'user-2').data, undefined);
 });
 
 test('the archive component is not mounted until the archive button opens it', () => {

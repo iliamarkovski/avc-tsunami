@@ -1,6 +1,6 @@
 import { db } from '@/config';
 import { doc, collection, onSnapshot, query, where, type WhereFilterOp, Query } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 /* ---------------- TYPES ---------------- */
@@ -16,28 +16,46 @@ type LiveDataResult<T> = {
   loading: boolean;
 };
 
+type LiveDataOptions = {
+  retainDataWhenDisabled?: boolean;
+  cacheScope?: string;
+};
+
 /* ---------------- HOOK ---------------- */
 
 export const useLiveData = <T>(
   collectionName: string,
   eventId?: string,
   filters?: Filter[],
-  enabled: boolean = true
+  enabled: boolean = true,
+  { retainDataWhenDisabled = false, cacheScope }: LiveDataOptions = {}
 ): LiveDataResult<T> => {
   const [data, setData] = useState<T | undefined>(undefined);
   const [loading, setLoading] = useState(enabled);
   const [activeEnabled, setActiveEnabled] = useState(enabled);
+  const hasSnapshot = useRef(false);
+  const activeCacheScope = useRef(cacheScope);
+  const isCacheScopeChanged = activeCacheScope.current !== cacheScope;
 
   useEffect(() => {
+    const cacheScopeChanged = activeCacheScope.current !== cacheScope;
     setActiveEnabled(enabled);
+    if (cacheScopeChanged) {
+      activeCacheScope.current = cacheScope;
+      hasSnapshot.current = false;
+      setData(undefined);
+    }
 
     if (!enabled || !collectionName) {
-      setData(undefined);
+      if (!retainDataWhenDisabled || cacheScopeChanged) {
+        hasSnapshot.current = false;
+        setData(undefined);
+      }
       setLoading(false);
       return;
     }
 
-    setLoading(true);
+    setLoading(!hasSnapshot.current || cacheScopeChanged);
     let unsubscribe: (() => void) | undefined;
 
     const handleError = (error: unknown, message: string) => {
@@ -54,8 +72,10 @@ export const useLiveData = <T>(
           docRef,
           { includeMetadataChanges: true },
           (docSnap) => {
-            setData(docSnap.exists() ? (docSnap.data() as T) : undefined);
-            setLoading(docSnap.metadata.fromCache && !docSnap.exists());
+            const exists = docSnap.exists();
+            hasSnapshot.current = true;
+            setData(exists ? (docSnap.data() as T) : undefined);
+            setLoading(docSnap.metadata.fromCache && !exists);
           },
           (error) => handleError(error, 'Error fetching single document')
         );
@@ -77,8 +97,13 @@ export const useLiveData = <T>(
               ...doc.data(),
               id: doc.id,
             }));
-            setData(docsData as T);
-            setLoading(querySnapshot.metadata.fromCache && docsData.length === 0);
+            const isEmptyCacheSnapshot = querySnapshot.metadata.fromCache && docsData.length === 0;
+            const hadSnapshot = hasSnapshot.current;
+            if (!isEmptyCacheSnapshot || !hadSnapshot) {
+              setData(docsData as T);
+            }
+            hasSnapshot.current = true;
+            setLoading(isEmptyCacheSnapshot && !hadSnapshot);
           },
           (error) => handleError(error, 'Error fetching collection')
         );
@@ -90,7 +115,12 @@ export const useLiveData = <T>(
     return () => {
       unsubscribe?.();
     };
-  }, [collectionName, eventId, JSON.stringify(filters), enabled]);
+  }, [collectionName, eventId, JSON.stringify(filters), enabled, retainDataWhenDisabled, cacheScope]);
 
-  return { data, loading: enabled && (loading || activeEnabled !== enabled) };
+  return {
+    data: isCacheScopeChanged ? undefined : data,
+    loading:
+      enabled &&
+      (loading || isCacheScopeChanged || (activeEnabled !== enabled && !hasSnapshot.current)),
+  };
 };
