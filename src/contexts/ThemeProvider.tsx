@@ -18,15 +18,25 @@ const initialState: ThemeProviderState = {
   setTheme: () => null,
 };
 
+const getStoredTheme = (storageKey: string): Theme | undefined => {
+  const theme = localStorage.getItem(storageKey);
+  return theme === 'dark' || theme === 'light' ? theme : undefined;
+};
+
+const getSystemTheme = (): Theme =>
+  window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
 export function ThemeProvider({
   children,
-  defaultTheme = 'light',
+  defaultTheme,
   storageKey = 'theme',
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem(storageKey) as Theme) || defaultTheme);
+  const [theme, setTheme] = useState<Theme>(
+    () => getStoredTheme(storageKey) ?? defaultTheme ?? getSystemTheme()
+  );
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -36,7 +46,25 @@ export function ThemeProvider({
 
     const themeColor = theme === 'light' ? '#ffffff' : '#020817';
     window.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
+    const statusBarStyle = theme === 'light' ? 'default' : 'black-translucent';
+    window.document
+      .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+      ?.setAttribute('content', statusBarStyle);
   }, [theme]);
+
+  useEffect(() => {
+    if (defaultTheme !== undefined || getStoredTheme(storageKey) !== undefined) return;
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (getStoredTheme(storageKey) === undefined) {
+        setTheme(event.matches ? 'dark' : 'light');
+      }
+    };
+
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, [defaultTheme, storageKey]);
 
   const value = {
     theme,
