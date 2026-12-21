@@ -1,7 +1,7 @@
 import { firebaseConfig } from '@/config';
 import { environment } from '@/config/environment';
 import { getApp } from 'firebase/app';
-import { deleteToken, getMessaging, getToken, isSupported } from 'firebase/messaging';
+import { deleteToken, getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
 const FUNCTION_REGION = 'us-central1';
@@ -90,6 +90,25 @@ const getCurrentPushToken = async () => {
 };
 
 export const arePushNotificationsSupported = isSupported;
+
+export const listenForForegroundPushNotifications = async () => {
+  const messaging = await getMessagingInstance();
+  const registration = await registerPushServiceWorker();
+
+  return onMessage(messaging, (payload) => {
+    if (Notification.permission !== 'granted') return;
+
+    void registration
+      .showNotification(payload.data?.title || payload.notification?.title || 'AVC Tsunami', {
+        body: payload.data?.body || payload.notification?.body || 'Добавено е ново събитие.',
+        icon: '/android-chrome-192x192.png',
+        data: { url: payload.data?.url || payload.fcmOptions?.link || '/' },
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to display a foreground push notification:', error);
+      });
+  });
+};
 
 export const getPushNotificationsEnabled = async () => {
   if (!('Notification' in window) || Notification.permission !== 'granted') {

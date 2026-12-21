@@ -101,16 +101,20 @@ const EventItem = ({
 }: Props) => {
   const { data } = useData();
   const { loggedInUser } = data;
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   const cardRef = useRef<HTMLDivElement>(null);
   const htmlId = `event-${queryKey}-${eventId}`;
   const isTargeted = hash === `#${encodeURIComponent(htmlId)}`;
 
   useEffect(() => {
-    if (isTargeted) {
+    if (!isTargeted) return;
+
+    const frame = requestAnimationFrame(() => {
       cardRef.current?.scrollIntoView({ block: 'start' });
-    }
-  }, [isTargeted, htmlId]);
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [isTargeted, htmlId, key]);
 
   const eventResponses = getDataById(data[queryKey] as Training[] | Matches[], eventId) as
     | EventResponseType
@@ -191,7 +195,6 @@ const EventItem = ({
     <Card
       ref={cardRef}
       id={htmlId}
-      data-targeted={isTargeted || undefined}
       className={cn('event-card text-center', {
         'bg-blue-400/10': isCurrent && !answer,
         'bg-green-400/10': isCurrent && answer === 'yes',

@@ -29,7 +29,7 @@ const tabs: Tabs = [
 const EventsTabs = () => {
   const { data } = useData();
   const { loggedInUser } = data;
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
 
   const savedTab = localStorage.getItem(LOCAL_STORAGE_TAB) as QueryKeys | null;
   const targetTab = tabs.find((tab) => hash.startsWith(`#event-${tab.value}-`))?.value;
@@ -40,7 +40,7 @@ const EventsTabs = () => {
       setSelectedTab(targetTab);
       localStorage.setItem(LOCAL_STORAGE_TAB, targetTab);
     }
-  }, [hash, targetTab]);
+  }, [hash, targetTab, key]);
 
   const handleTabChange = (value: QueryKeys) => {
     setSelectedTab(value);

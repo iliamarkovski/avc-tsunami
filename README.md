@@ -14,7 +14,9 @@ Signed-in users can enable push notifications with the **Известия** swit
 
 The homepage also shows signed-in users a reminder with an enable button when notifications are off. The last confirmed setting is cached per user in local storage so the menu switch appears without a status loader on subsequent visits, while the app refreshes the subscription status in the background. Browser permission remains authoritative; signing out clears the local cache.
 
-New-event and event-update notifications link to `/?source=push#event-<collection>-<eventId>`. Event cards use the matching HTML ID, scroll into view after loading below the sticky header, and are highlighted with CSS using a hash-driven `data-targeted` attribute. This also handles asynchronously rendered cards and client-side navigation, where native `:target` is unreliable. When the saved view is tabs, it automatically opens the event's category and saves that tab selection in local storage without changing the preferred view. The link is retained through sign-in, and notification clicks reuse an existing app window when available. Cancellation notifications open the homepage because the deleted event no longer has a card.
+New-event and event-update notifications link to `/?source=push#event-<collection>-<eventId>`. Event cards use the matching HTML ID and scroll into view after rendering below the sticky header, without a highlight. When the saved view is tabs, it automatically opens the event's category and saves that tab selection in local storage without changing the preferred view. The link is retained through sign-in. Foreground messages also display a device notification. Notification clicks focus and navigate an existing app window when available, then notify the router so repeated clicks on the same event also select its tab and scroll again. With no existing window, the notification opens the event URL. Cancellation notifications open the homepage because the deleted event no longer has a card.
+
+Run notification regression tests with `node --test tests/pushNotifications.test.cjs`.
 
 To enable push notifications in a Firebase project:
 

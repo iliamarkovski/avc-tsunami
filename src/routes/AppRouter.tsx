@@ -21,6 +21,7 @@ import { RequireAccessRoutes } from '@/routes';
 import { Helmet } from 'react-helmet-async';
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router-dom';
 import { ReactNode } from 'react';
+import { usePushNotificationNavigation } from '@/hooks/usePushNotificationNavigation';
 
 type AccessLevel = 'guest' | 'authenticated' | 'admin' | 'superAdmin';
 
@@ -48,11 +49,15 @@ const AppRouteAccess = ({
   );
 };
 
-const DataProviderLayout = () => (
-  <DataProvider>
-    <Outlet />
-  </DataProvider>
-);
+const DataProviderLayout = () => {
+  usePushNotificationNavigation();
+
+  return (
+    <DataProvider>
+      <Outlet />
+    </DataProvider>
+  );
+};
 
 const router = createBrowserRouter([
   {
