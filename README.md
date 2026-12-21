@@ -12,6 +12,8 @@ Deploy the rules with `firebase deploy --only firestore:rules --project <firebas
 
 Signed-in users can enable push notifications with the **Известия** switch in the account menu, directly below **Присъствия**. Enabling the switch requests the browser or device's notification permission. Notifications are sent only to devices that opt in: training and IVL events go to all opted-in users, while Volley Mania events go only to users linked to a member record.
 
+The homepage also shows signed-in users a reminder with an enable button when notifications are off. The last confirmed setting is cached per user in local storage so the menu switch appears without a status loader on subsequent visits, while the app refreshes the subscription status in the background. Browser permission remains authoritative; signing out clears the local cache.
+
 To enable push notifications in a Firebase project:
 
 1. Enable Firebase Cloud Messaging and create a Web Push certificate in **Project settings → Cloud Messaging**.

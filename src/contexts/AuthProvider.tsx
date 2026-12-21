@@ -7,6 +7,7 @@ import {
   UserCredential,
   User,
 } from 'firebase/auth';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { doc, getDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db, auth } from '@/config';
 import { QUERY_KEYS } from '@/constants';
@@ -37,6 +38,7 @@ export type UserInfo = {
 
 type AuthContextType = {
   login: (email: string, password: string) => Promise<UserCredential>;
+  checkEmailExists: (email: string) => Promise<boolean>;
   createUser: (
     email: string,
     password: string,
@@ -51,6 +53,12 @@ type AuthContextType = {
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const functions = getFunctions(auth.app, 'us-central1');
+const checkEmailRegistered = httpsCallable<{ email: string }, { exists: boolean }>(
+  functions,
+  'checkEmailRegistered'
+);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
@@ -71,6 +79,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         clearTimeout(timeoutId);
       }
     }
+  };
+
+  const checkEmailExists = async (email: string) => {
+    const response = await checkEmailRegistered({ email });
+    return response.data.exists;
   };
 
   const createUser = async (
@@ -131,7 +144,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ login, createUser, logout, user, isLoading }}>
+    <AuthContext.Provider value={{ login, checkEmailExists, createUser, logout, user, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

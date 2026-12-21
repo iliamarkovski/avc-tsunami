@@ -2,93 +2,22 @@ import { DropdownMenuItem } from './DropdownMenu';
 import { useAuth } from '@/contexts';
 import { buttonVariants } from './Button';
 import { Bell, Loader2 } from 'lucide-react';
-import {
-  disablePushNotifications,
-  enablePushNotifications,
-  getPushNotificationsEnabled,
-  requestPushNotificationPermission,
-} from '@/lib/pushNotifications';
-import { useEffect, useState } from 'react';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { toast } from 'sonner';
-
-const pushNotificationStatusCache = new Map<string, boolean>();
 
 const PushNotificationSettings = () => {
   const { user } = useAuth();
-  const cachedStatus = user?.id ? pushNotificationStatusCache.get(user.id) : undefined;
-  const [isEnabled, setIsEnabled] = useState(cachedStatus ?? false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isStatusLoading, setIsStatusLoading] = useState(cachedStatus === undefined);
-
-  useEffect(() => {
-    let isMounted = true;
-    const userId = user?.id;
-    const hasCachedStatus = !!userId && pushNotificationStatusCache.has(userId);
-
-    const loadStatus = async () => {
-      try {
-        if (!userId || !('Notification' in window) || Notification.permission !== 'granted') {
-          if (userId) {
-            pushNotificationStatusCache.set(userId, false);
-          }
-          setIsStatusLoading(false);
-          return;
-        }
-
-        const enabled = await getPushNotificationsEnabled();
-        if (isMounted) {
-          pushNotificationStatusCache.set(userId, enabled);
-          setIsEnabled(enabled);
-        }
-      } catch (error) {
-        console.error('Failed to load push notification status:', error);
-        if (isMounted) {
-          toast.error(error instanceof Error ? error.message : 'Неуспешно зареждане на настройката за известия.');
-        }
-      } finally {
-        if (isMounted) {
-          setIsStatusLoading(false);
-        }
-      }
-    };
-
-    setIsStatusLoading(!hasCachedStatus);
-
-    void loadStatus();
-    return () => {
-      isMounted = false;
-    };
-  }, [user?.id]);
+  const { enabled: isEnabled, isLoading: isBusy, setEnabled } = usePushNotifications();
 
   const handleToggle = async () => {
     try {
-      if (isEnabled) {
-        setIsLoading(true);
-        await disablePushNotifications();
-        setIsEnabled(false);
-        if (user?.id) {
-          pushNotificationStatusCache.set(user.id, false);
-        }
-        toast.success('Известията са изключени.');
-      } else {
-        await requestPushNotificationPermission();
-        setIsLoading(true);
-        await enablePushNotifications();
-        setIsEnabled(true);
-        if (user?.id) {
-          pushNotificationStatusCache.set(user.id, true);
-        }
-        toast.success('Известията са включени.');
-      }
+      await setEnabled(!isEnabled);
+      toast.success(isEnabled ? 'Известията са изключени.' : 'Известията са включени.');
     } catch (error) {
       console.error('Failed to update push notification subscription:', error);
       toast.error(error instanceof Error ? error.message : 'Неуспешна промяна на настройката за известия.');
-    } finally {
-      setIsLoading(false);
     }
   };
-
-  const isBusy = isLoading || isStatusLoading;
 
   return (
     <DropdownMenuItem
