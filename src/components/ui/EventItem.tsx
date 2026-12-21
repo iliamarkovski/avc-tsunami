@@ -7,6 +7,10 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   EventResponse,
   Matches,
   Training,
@@ -17,7 +21,7 @@ import { cn, getDataById, isCoachRole, wrapUrlsInLinks } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
 import { ReactNode, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { google, CalendarEvent } from 'calendar-link';
+import { google, ics, CalendarEvent } from 'calendar-link';
 import { format, subMinutes } from 'date-fns';
 import { EventOptions, EventType, QueryKeys, Roles } from '@/types';
 import { QUERY_KEYS, TEAM_NAME } from '@/constants';
@@ -157,6 +161,48 @@ const EventItem = ({
     [isCurrent, loggedInUser, queryKey]
   );
 
+  const isAppleDevice =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod|Macintosh/i.test(navigator.userAgent) || navigator.platform.startsWith('Mac'));
+  const isIOS =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform.startsWith('Mac') && navigator.maxTouchPoints > 1));
+
+  const calendarEvent = getEventInfo({
+    title: calendarTitle,
+    location: hall,
+    warmupTime: timeDiff,
+    startTime: dateTime,
+    eventType: queryKey as EventType,
+    canSeeDetails: !!canSeeDetails,
+  });
+
+  const handleAppleCalendarClick = () => {
+    const calendarUrl = ics(calendarEvent);
+    const dataSeparator = calendarUrl.indexOf(',');
+
+    if (!calendarUrl.startsWith('data:text/calendar') || dataSeparator < 0) {
+      throw new Error('Unable to generate an Apple Calendar event file.');
+    }
+
+    const calendarFile = new Blob([decodeURIComponent(calendarUrl.slice(dataSeparator + 1))], {
+      type: 'text/calendar;charset=utf-8',
+    });
+    const fileUrl = URL.createObjectURL(calendarFile);
+    const downloadLink = document.createElement('a');
+    downloadLink.href = fileUrl;
+    downloadLink.download = `event-${format(dateTime, 'yyyy-MM-dd')}.ics`;
+    document.body.append(downloadLink);
+    downloadLink.click();
+    downloadLink.remove();
+    window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
+
+    if (!isIOS) {
+      toast.info('Отворете изтегления .ics файл, за да го добавите в Apple календар.');
+    }
+  };
+
   const saveResponseMutation = useMutation({
     mutationKey: ['saveResponse', eventId],
     mutationFn: async (selectedValue: string) => {
@@ -254,22 +300,42 @@ const EventItem = ({
             ) : null}
 
             {isFuture ? (
-              <a
-                className={cn(buttonVariants(), 'mt-5')}
-                href={google(
-                  getEventInfo({
-                    title: calendarTitle,
-                    location: hall,
-                    warmupTime: timeDiff,
-                    startTime: dateTime,
-                    eventType: queryKey as EventType,
-                    canSeeDetails: !!canSeeDetails,
-                  })
-                )}
-                target="_blank"
-                rel="noopener noreferrer">
-                <CalendarPlus /> Добави в календар
-              </a>
+              isAppleDevice ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className={cn(buttonVariants(), 'mt-5')}>
+                      <CalendarPlus /> Добави в календар
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="center" className="w-48">
+                    <DropdownMenuItem asChild>
+                      <a
+                        href={google(calendarEvent)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}>
+                        Google календар
+                      </a>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <button
+                        type="button"
+                        onClick={handleAppleCalendarClick}
+                        className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}>
+                        Apple календар
+                      </button>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <a
+                  className={cn(buttonVariants(), 'mt-5')}
+                  href={google(calendarEvent)}
+                  target="_blank"
+                  rel="noopener noreferrer">
+                  <CalendarPlus /> Добави в календар
+                </a>
+              )
             ) : null}
           </div>
         ) : null}
