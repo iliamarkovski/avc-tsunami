@@ -120,21 +120,21 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     QUERY_KEYS.TRAINING,
     undefined,
     dateFilter,
-    isAuthenticated && isHomePage,
+    isAuthenticated,
     { retainDataWhenDisabled: isAuthenticated, cacheScope: user?.id }
   );
   const { data: ivl, loading: ivlLoading } = useLiveData<Matches[]>(
     QUERY_KEYS.IVL,
     undefined,
     dateFilter,
-    isAuthenticated && isHomePage,
+    isAuthenticated,
     { retainDataWhenDisabled: isAuthenticated, cacheScope: user?.id }
   );
   const { data: volleymania, loading: volleymaniaLoading } = useLiveData<Matches[]>(
     QUERY_KEYS.VOLLEYMANIA,
     undefined,
     dateFilter,
-    isAuthenticated && isHomePage,
+    isAuthenticated,
     { retainDataWhenDisabled: isAuthenticated, cacheScope: user?.id }
   );
   const { data: users, loading: usersLoading } = useLiveData<Users>(
