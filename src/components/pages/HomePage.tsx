@@ -43,7 +43,11 @@ const HomePage = () => {
   const unconfirmedSummary = getUnconfirmedEventSummary(data, userId, canVoteVolleyMania);
   const unconfirmedEventsCount = unconfirmedSummary.totalCount;
   const unconfirmedCategories = [
-    { key: 'training', label: 'Тренировки', ...unconfirmedSummary.training },
+    {
+      key: 'training',
+      label: unconfirmedSummary.training.count === 1 ? 'Тренировка' : 'Тренировки',
+      ...unconfirmedSummary.training,
+    },
     { key: 'ivl', label: 'IVL', ...unconfirmedSummary.ivl },
     { key: 'volleymania', label: 'Volley Mania', ...unconfirmedSummary.volleymania },
   ].filter((category) => category.count > 0);
