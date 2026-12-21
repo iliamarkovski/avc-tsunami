@@ -15,7 +15,8 @@ import { useData } from '@/contexts';
 import { useUsersByResponse } from '@/hooks';
 import { cn, getDataById, isCoachRole, wrapUrlsInLinks } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
-import { ReactNode, useMemo } from 'react';
+import { ReactNode, useEffect, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { google, CalendarEvent } from 'calendar-link';
 import { format, subMinutes } from 'date-fns';
 import { EventOptions, EventType, QueryKeys, Roles } from '@/types';
@@ -100,6 +101,16 @@ const EventItem = ({
 }: Props) => {
   const { data } = useData();
   const { loggedInUser } = data;
+  const { hash } = useLocation();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const htmlId = `event-${queryKey}-${eventId}`;
+  const isTargeted = hash === `#${encodeURIComponent(htmlId)}`;
+
+  useEffect(() => {
+    if (isTargeted) {
+      cardRef.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [isTargeted, htmlId]);
 
   const eventResponses = getDataById(data[queryKey] as Training[] | Matches[], eventId) as
     | EventResponseType
@@ -178,7 +189,10 @@ const EventItem = ({
 
   return (
     <Card
-      className={cn('text-center', {
+      ref={cardRef}
+      id={htmlId}
+      data-targeted={isTargeted || undefined}
+      className={cn('event-card text-center', {
         'bg-blue-400/10': isCurrent && !answer,
         'bg-green-400/10': isCurrent && answer === 'yes',
         'bg-red-400/10': isCurrent && answer === 'no',

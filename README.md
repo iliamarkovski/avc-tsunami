@@ -14,6 +14,8 @@ Signed-in users can enable push notifications with the **Известия** swit
 
 The homepage also shows signed-in users a reminder with an enable button when notifications are off. The last confirmed setting is cached per user in local storage so the menu switch appears without a status loader on subsequent visits, while the app refreshes the subscription status in the background. Browser permission remains authoritative; signing out clears the local cache.
 
+New-event and event-update notifications link to `/?source=push#event-<collection>-<eventId>`. Event cards use the matching HTML ID, scroll into view after loading below the sticky header, and are highlighted with CSS using a hash-driven `data-targeted` attribute. This also handles asynchronously rendered cards and client-side navigation, where native `:target` is unreliable. When the saved view is tabs, it automatically opens the event's category and saves that tab selection in local storage without changing the preferred view. The link is retained through sign-in, and notification clicks reuse an existing app window when available. Cancellation notifications open the homepage because the deleted event no longer has a card.
+
 To enable push notifications in a Firebase project:
 
 1. Enable Firebase Cloud Messaging and create a Web Push certificate in **Project settings → Cloud Messaging**.

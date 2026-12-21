@@ -332,7 +332,10 @@ const notifyNewEvent = async (
         data: {
           title: notificationTitle,
           body: notificationBody,
-          url: '/?source=push',
+          url:
+            changeType === 'deleted'
+              ? '/?source=push'
+              : `/?source=push#event-${eventType}-${encodeURIComponent(eventId)}`,
         },
       });
 

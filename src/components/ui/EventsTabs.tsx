@@ -3,6 +3,8 @@ import { LOCAL_STORAGE_TAB, QUERY_KEYS } from '@/constants';
 import { useData } from '@/contexts';
 import { QueryKeys } from '@/types';
 import { Tabs } from '@radix-ui/react-tabs';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 type Tabs = {
   title: string;
@@ -27,15 +29,26 @@ const tabs: Tabs = [
 const EventsTabs = () => {
   const { data } = useData();
   const { loggedInUser } = data;
+  const { hash } = useLocation();
 
   const savedTab = localStorage.getItem(LOCAL_STORAGE_TAB) as QueryKeys | null;
+  const targetTab = tabs.find((tab) => hash.startsWith(`#event-${tab.value}-`))?.value;
+  const [selectedTab, setSelectedTab] = useState(targetTab || savedTab || tabs[0].value);
+
+  useEffect(() => {
+    if (targetTab) {
+      setSelectedTab(targetTab);
+      localStorage.setItem(LOCAL_STORAGE_TAB, targetTab);
+    }
+  }, [hash, targetTab]);
 
   const handleTabChange = (value: QueryKeys) => {
+    setSelectedTab(value);
     localStorage.setItem(LOCAL_STORAGE_TAB, value);
   };
 
   return (
-    <Tabs defaultValue={savedTab || tabs[0].value} onValueChange={(e) => handleTabChange(e as QueryKeys)}>
+    <Tabs value={selectedTab} onValueChange={(e) => handleTabChange(e as QueryKeys)}>
       <TabsList className="flex w-full">
         {tabs.map((tab) => {
           if (!loggedInUser && tab.value === QUERY_KEYS.TRAINING) {

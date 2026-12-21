@@ -16,7 +16,7 @@ import { AuthRequestTimeoutError, useAuth } from '@/contexts';
 import { UserRegistrationForm } from '@/components';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FirebaseError } from 'firebase/app';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -36,6 +36,7 @@ const LoginForm = () => {
   const [showUserForm, setShowUserForm] = useState(false);
   const [isUniPassFlow, setIsUniPassFlow] = useState(false);
   const navigate = useNavigate();
+  const { search, hash } = useLocation();
 
   const form = useForm<LoginSchema>({
     resolver: zodResolver(formSchema),
@@ -77,7 +78,7 @@ const LoginForm = () => {
       return await login(data.email, data.password);
     },
     onSuccess: () => {
-      navigate('/');
+      navigate(hash.startsWith('#event-') ? { pathname: '/', search, hash } : '/');
       localStorage.clear();
     },
     onError: (data: unknown, variables) => {

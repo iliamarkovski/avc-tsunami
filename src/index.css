@@ -80,4 +80,13 @@
   .break-word {
     word-break: break-word;
   }
+
+  .event-card {
+    scroll-margin-top: 8rem;
+  }
+
+  .event-card[data-targeted='true'] {
+    outline: 3px solid hsl(var(--primary));
+    outline-offset: 3px;
+  }
 }
