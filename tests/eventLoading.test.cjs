@@ -222,3 +222,55 @@ test('calendar titles preserve team order and scores without rendering React HTM
     'AVC Tsunami 3:1 Guest & Co'
   );
 });
+
+test('upcoming events allow voting even when they are not the current event', () => {
+  const EventResponse = () => null;
+  const components = new Proxy({}, {
+    get: (_target, name) => name === 'EventResponse' ? EventResponse : component,
+  });
+  const { EventItem } = load('src/components/ui/EventItem.tsx', {
+    react: {
+      ...React,
+      useEffect: () => {},
+      useMemo: (factory) => factory(),
+      useRef: () => ({ current: null }),
+    },
+    '@/components': components,
+    '@/contexts': {
+      useData: () => ({
+        data: { loggedInUser: { id: 'user', role: 'member', isActive: true }, training: [] },
+      }),
+    },
+    '@/hooks': { useUsersByResponse: () => ({ yes: [], no: [] }) },
+    '@/lib': {
+      cn: (...classes) => classes.filter(Boolean).join(' '),
+      getDataById: () => undefined,
+      isCoachRole: () => false,
+      wrapUrlsInLinks: (value) => value,
+    },
+    '@/constants': {
+      QUERY_KEYS: { TRAINING: 'training', VOLLEYMANIA: 'volleymania' },
+      TEAM_NAME: 'AVC Tsunami',
+    },
+    '@/api': { setDocument() {}, updateDocument() {} },
+    '@tanstack/react-query': { useMutation: () => ({ mutate() {} }) },
+    'react-router-dom': { useLocation: () => ({ hash: '', key: 'default' }) },
+    'calendar-link': { google: () => '#' },
+  });
+  const tree = EventItem({
+    isCurrent: false,
+    isFuture: true,
+    queryKey: 'training',
+    eventId: 'second-training',
+    dateTime: new Date(2026, 11, 22, 18),
+    title: 'Тренировка',
+    calendarTitle: 'Тренировка',
+    hall: 'Зала',
+  });
+  const containsResponse = (node) => {
+    if (!node || typeof node !== 'object') return false;
+    if (node.type === EventResponse) return true;
+    return React.Children.toArray(node.props?.children).some(containsResponse);
+  };
+  assert.equal(containsResponse(tree), true);
+});

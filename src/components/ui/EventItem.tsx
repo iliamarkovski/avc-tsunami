@@ -139,8 +139,8 @@ const EventItem = ({
   const isAdmin = loggedInUser?.isAdmin || loggedInUser?.isSuperAdmin;
 
   const canVote = useMemo(
-    () => isCurrent && !!loggedInUser && (isCoachRole(userRole) || !(!isUserActive && isVolleyMania)),
-    [isCurrent, loggedInUser, queryKey]
+    () => !!loggedInUser && (isCoachRole(userRole) || !(!isUserActive && isVolleyMania)),
+    [loggedInUser, isUserActive, isVolleyMania, userRole]
   );
 
   const canSeeResultsOnly = useMemo(
