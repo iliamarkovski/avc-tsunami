@@ -25,9 +25,11 @@ const HeaderNav = () => {
           <Link
             key={link.url}
             to={link.url}
-            className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), {
-              'bg-accent text-accent-foreground': isActive,
-            })}>
+            className={cn(
+              buttonVariants({ variant: isActive ? 'outline' : 'ghost', size: 'sm' }),
+              'border',
+              isActive ? 'border-input' : 'border-transparent'
+            )}>
             {link.title}
           </Link>
         );
