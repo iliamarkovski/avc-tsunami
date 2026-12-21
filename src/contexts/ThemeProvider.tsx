@@ -46,7 +46,7 @@ export function ThemeProvider({
 
     const themeColor = theme === 'light' ? '#ffffff' : '#020817';
     window.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
-    const statusBarStyle = theme === 'light' ? 'default' : 'black-translucent';
+    const statusBarStyle = theme === 'light' ? 'default' : 'black';
     window.document
       .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
       ?.setAttribute('content', statusBarStyle);
