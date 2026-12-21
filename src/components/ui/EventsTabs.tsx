@@ -21,7 +21,7 @@ const tabs: Tabs = [
     value: QUERY_KEYS.IVL,
   },
   {
-    title: 'Тренировка',
+    title: 'Тренировки',
     value: QUERY_KEYS.TRAINING,
   },
 ];
