@@ -32,8 +32,10 @@ export function ThemeProvider({
     const root = window.document.documentElement;
 
     root.classList.remove('light', 'dark');
-
     root.classList.add(theme);
+
+    const themeColor = theme === 'light' ? '#ffffff' : '#020817';
+    window.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
   }, [theme]);
 
   const value = {
