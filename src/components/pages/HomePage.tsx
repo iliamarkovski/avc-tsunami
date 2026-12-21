@@ -10,6 +10,7 @@ import {
 import { LOCAL_STORAGE_VIEW } from '@/constants';
 import { useData } from '@/contexts';
 import { ReactNode, useState } from 'react';
+import { PushNotificationsBanner } from '@/components/ui/PushNotificationsBanner';
 
 type Views = 'list' | 'tabs';
 
@@ -42,6 +43,7 @@ const HomePage = () => {
 
   return (
     <div className="grid gap-4">
+      <PushNotificationsBanner />
       {!!loggedInUser ? (
         <Select value={value} onValueChange={(view) => handleChange(view as Views)}>
           <SelectTrigger className="w-[180px]">

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { getAuth } from 'firebase-admin/auth';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
@@ -19,10 +20,37 @@ const REGISTERED_USERS_TOPIC = 'registered-users';
 const PUSH_SUBSCRIPTIONS = 'pushSubscriptions';
 const db = getFirestore();
 
+type CheckEmailRequest = {
+  email?: unknown;
+};
+
 type PushSubscriptionRequest = {
   token?: unknown;
   enabled?: unknown;
 };
+
+export const checkEmailRegistered = onCall<CheckEmailRequest>({ region: FUNCTION_REGION }, async (request) => {
+  const { email } = request.data;
+  if (typeof email !== 'string' || email.length > 254 || !email.includes('@') || email !== email.trim()) {
+    throw new HttpsError('invalid-argument', 'Невалиден имейл адрес.');
+  }
+
+  try {
+    await getAuth().getUserByEmail(email);
+    return { exists: true };
+  } catch (error) {
+    const errorCode =
+      typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : 'unknown';
+    if (errorCode === 'auth/user-not-found') {
+      return { exists: false };
+    }
+
+    logger.error('Failed to check whether an account exists.', { code: errorCode });
+    throw new HttpsError('internal', 'Неуспешна проверка на профила.');
+  }
+});
 
 const getTokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 
