@@ -48,7 +48,7 @@ const LogoutMenu = () => {
 
   return (
     <DropdownMenu>
-      <div className="relative inline-flex">
+      <div className="relative isolate inline-flex">
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
@@ -66,7 +66,7 @@ const LogoutMenu = () => {
         {unconfirmedCount > 0 ? (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -right-2 -top-2 z-10 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground ring-2 ring-background">
+            className="pointer-events-none absolute -right-2 -top-2 z-50 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground ring-2 ring-background">
             {unconfirmedCount > 99 ? '99+' : unconfirmedCount}
           </span>
         ) : null}
