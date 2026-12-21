@@ -36,6 +36,17 @@ const createWorker = (clients = []) => {
   vm.runInNewContext(fs.readFileSync(path.join(root, 'public/firebase-messaging-sw.js'), 'utf8'), {
     URL,
     self,
+    setTimeout: (callback) => setTimeout(callback, 0),
+    clearTimeout,
+    MessageChannel: class {
+      constructor() {
+        this.port1 = { onmessage: null, close() {} };
+        this.port2 = {
+          postMessage: (data) => this.port1.onmessage?.({ data }),
+          close() {},
+        };
+      }
+    },
     console: { error: (...args) => calls.push(['error', ...args]) },
     importScripts() {},
     firebase: {
@@ -102,29 +113,47 @@ test('the custom click handler runs before Firebase and understands Firebase-wra
   assert.deepEqual(worker.calls.at(-1), ['openWindow', 'https://app.test/?source=push#event-ivl-123']);
 });
 
-test('existing windows are focused before navigating, and every click notifies the router even for the same URL', async () => {
+test('acknowledged clicks reuse the router without reloading, even for the same event URL', async () => {
   const calls = [];
   const url = 'https://app.test/?source=push#event-volleymania-123';
   const client = {
     url,
     async focus() { calls.push('focus'); return this; },
     async navigate(destination) { calls.push(['navigate', destination]); return this; },
-    postMessage(data) { calls.push(['message', data.type, data.url]); },
+    postMessage(data, ports) {
+      calls.push(['message', data.type, data.url]);
+      ports[0].postMessage('PUSH_NOTIFICATION_CLICK_HANDLED');
+    },
   };
   const worker = createWorker([client]);
   await worker.click({ url });
   await worker.click({ url });
   assert.deepEqual(calls, [
-    'focus', ['navigate', url], ['message', 'PUSH_NOTIFICATION_CLICK', url],
-    'focus', ['navigate', url], ['message', 'PUSH_NOTIFICATION_CLICK', url],
+    'focus', ['message', 'PUSH_NOTIFICATION_CLICK', url],
+    'focus', ['message', 'PUSH_NOTIFICATION_CLICK', url],
   ]);
   assert.equal(worker.calls.some((call) => Array.isArray(call) && call[0] === 'openWindow'), false);
+});
+
+test('a page that does not acknowledge the click still receives the full-navigation fallback', async () => {
+  const calls = [];
+  const url = 'https://app.test/?source=push#event-ivl-123';
+  const client = {
+    url: 'https://app.test/',
+    async focus() { calls.push('focus'); },
+    postMessage() { calls.push('message'); },
+    async navigate(destination) { calls.push(['navigate', destination]); return this; },
+  };
+  const worker = createWorker([client]);
+  await worker.click({ url });
+  assert.deepEqual(calls, ['focus', 'message', ['navigate', url], 'message']);
 });
 
 test('a failed navigation is logged and falls back to opening the event URL', async () => {
   const worker = createWorker([{
     url: 'https://app.test/',
     focus: async () => {},
+    postMessage() {},
     navigate: async () => { throw new Error('Client closed'); },
   }]);
   await worker.click({ url: '/?source=push#event-ivl-123' });
@@ -184,7 +213,7 @@ test('foreground delivery displays a device notification carrying the event URL'
   assert.equal(notifications.length, 1);
 });
 
-test('the router receives every click, including identical event URLs, and removes its listener on cleanup', () => {
+test('the router acknowledges clicks, handles identical event URLs, and removes its listener on cleanup', async () => {
   const navigations = [];
   const cleanups = [];
   const serviceWorker = new EventTarget();
@@ -211,10 +240,15 @@ test('the router receives every click, including identical event URLs, and remov
   });
   vm.runInNewContext(outputText, context);
   context.exports.usePushNotificationNavigation();
-  const click = () => serviceWorker.dispatchEvent(new MessageEvent('message', {
+  const click = (ports = []) => serviceWorker.dispatchEvent(new MessageEvent('message', {
     data: { type: 'PUSH_NOTIFICATION_CLICK', url: 'https://app.test/?source=push#event-training-123' },
+    ports,
   }));
-  click();
+  const channel = new MessageChannel();
+  const acknowledged = new Promise((resolve) => { channel.port1.onmessage = (event) => resolve(event.data); });
+  click([channel.port2]);
+  assert.equal(await acknowledged, 'PUSH_NOTIFICATION_CLICK_HANDLED');
+  channel.port1.close();
   click();
   assert.deepEqual(navigations, [
     '/?source=push#event-training-123',

@@ -7,6 +7,7 @@ import { Roles } from '@/types';
 import { Timestamp } from 'firebase/firestore';
 import { createContext, ReactNode, useContext, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTodayStart } from '@/hooks/useTodayStart';
 
 type Users = {
   customName: string | null;
@@ -84,11 +85,7 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     isHomePage ||
     ['/dashboard/halls', '/dashboard/volleymania', '/dashboard/ivl', '/dashboard/training'].includes(currentPath);
 
-  const todayStart = useMemo(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, []);
+  const todayStart = useTodayStart();
 
   const dateFilter: Filter[] = useMemo(
     () => [

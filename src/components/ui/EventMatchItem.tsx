@@ -2,6 +2,7 @@ import { EventItem, IconLink, MatchTitle } from '@/components';
 import { SquarePlay, FileText } from 'lucide-react';
 import { useData } from '@/contexts';
 import { QueryKeys } from '@/types';
+import { TEAM_NAME } from '@/constants';
 
 export type EventMatchProps = {
   id: string;
@@ -39,6 +40,9 @@ const EventMatchItem = ({
   const { data } = useData();
   const { loggedInUser } = data;
   const canSeeStatistics = statisticsUrl && !!loggedInUser;
+  const homeTeam = isHost ? TEAM_NAME : opponent;
+  const guestTeam = isHost ? opponent : TEAM_NAME;
+  const score = gamesHost && gamesGuest ? `${gamesHost}:${gamesGuest}` : 'vs';
 
   return (
     <EventItem
@@ -47,6 +51,7 @@ const EventMatchItem = ({
       isCurrent={isCurrent}
       dateTime={dateTime}
       title={<MatchTitle isHost={isHost} opponent={opponent} gamesHost={gamesHost} gamesGuest={gamesGuest} />}
+      calendarTitle={`${homeTeam} ${score} ${guestTeam}`}
       hall={hall}
       badge={badge}
       message={message}

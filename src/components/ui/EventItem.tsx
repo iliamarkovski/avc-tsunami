@@ -22,7 +22,6 @@ import { format, subMinutes } from 'date-fns';
 import { EventOptions, EventType, QueryKeys, Roles } from '@/types';
 import { QUERY_KEYS, TEAM_NAME } from '@/constants';
 import { CalendarPlus, Volleyball } from 'lucide-react';
-import ReactDOMServer from 'react-dom/server';
 import { setDocument, updateDocument } from '@/api';
 import { bg } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -46,6 +45,7 @@ type Props = {
   eventId: string;
   dateTime: Date;
   title: ReactNode;
+  calendarTitle: string;
   hall: string;
   badge?: string;
   message?: string;
@@ -94,6 +94,7 @@ const EventItem = ({
   eventId,
   dateTime,
   title,
+  calendarTitle,
   hall,
   badge,
   message,
@@ -120,11 +121,6 @@ const EventItem = ({
     | EventResponseType
     | undefined;
   const responsesData = useUsersByResponse(eventResponses?.responses);
-
-  const calendarTitle = useMemo(
-    () => (typeof title === 'string' ? title : ReactDOMServer.renderToString(title)),
-    [title]
-  );
 
   const answer = loggedInUser ? eventResponses?.responses?.[loggedInUser.id!]?.answer : undefined;
   const formattedDate = format(dateTime, 'dd.MM.yyyy');

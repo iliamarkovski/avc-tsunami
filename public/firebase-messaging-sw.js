@@ -2,6 +2,28 @@ self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
 });
 
+const navigateInApp = (client, url) =>
+  new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const finish = (handled) => {
+      clearTimeout(timeout);
+      channel.port1.close();
+      resolve(handled);
+    };
+    const timeout = setTimeout(() => finish(false), 1000);
+    channel.port1.onmessage = (event) => {
+      if (event.data === 'PUSH_NOTIFICATION_CLICK_HANDLED') finish(true);
+    };
+
+    try {
+      client.postMessage({ type: 'PUSH_NOTIFICATION_CLICK', url }, [channel.port2]);
+    } catch (error) {
+      console.error('Failed to hand off a push notification to the app:', error);
+      channel.port2.close();
+      finish(false);
+    }
+  });
+
 self.addEventListener('notificationclick', (event) => {
   // Firebase must not consume the click before the app's navigation handler.
   event.stopImmediatePropagation();
@@ -20,6 +42,9 @@ self.addEventListener('notificationclick', (event) => {
       if (matchingClient) {
         try {
           await matchingClient.focus();
+          if (await navigateInApp(matchingClient, url)) return;
+
+          // Older or still-loading pages may not have a router listener yet.
           const client = await matchingClient.navigate(url);
           if (client) {
             client.postMessage({ type: 'PUSH_NOTIFICATION_CLICK', url });

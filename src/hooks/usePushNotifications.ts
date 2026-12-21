@@ -42,7 +42,8 @@ export const usePushNotifications = () => {
     queryKey,
     enabled: !!userId,
     initialData: () => (userId ? readCachedStatus(userId) : undefined),
-    refetchOnMount: 'always',
+    initialDataUpdatedAt: 0,
+    staleTime: 60 * 1000,
     retry: false,
     queryFn: async ({ signal }) => {
       try {

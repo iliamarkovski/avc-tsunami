@@ -33,6 +33,8 @@ export const usePushNotificationNavigation = () => {
       }
 
       void navigate(`${url.pathname}${url.search}${url.hash}`);
+      event.ports[0]?.postMessage('PUSH_NOTIFICATION_CLICK_HANDLED');
+      event.ports[0]?.close();
     };
 
     navigator.serviceWorker.addEventListener('message', handleClick);

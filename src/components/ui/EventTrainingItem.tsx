@@ -17,6 +17,7 @@ const EventTrainingItem = ({ hall, dateTime, id, isCurrent, badge, message }: Pr
       queryKey={QUERY_KEYS.TRAINING}
       isCurrent={isCurrent}
       title="Тренировка"
+      calendarTitle="Тренировка"
       hall={hall}
       dateTime={dateTime}
       badge={badge}
