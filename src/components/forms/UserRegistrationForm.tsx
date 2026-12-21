@@ -24,13 +24,15 @@ import { AuthRequestTimeoutError, useAuth } from '@/contexts';
 import { OTHER_VALUE, QUERY_KEYS } from '@/constants';
 import { useLiveData } from '@/hooks';
 import { useNavigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { getRoleLabel, isPlayerRole } from '@/lib';
 import { PLAYER_ROLES } from '@/types';
 import { toast } from 'sonner';
 
 type Props = {
   email: string;
+  isUniPassFlow: boolean;
+  onBack: () => void;
 };
 
 const formSchema = z
@@ -89,7 +91,7 @@ const formSchema = z
 
 export type FormSchema = z.infer<typeof formSchema>;
 
-const UserRegistrationForm = ({ email }: Props) => {
+const UserRegistrationForm = ({ email, isUniPassFlow, onBack }: Props) => {
   const { createUser, login, user } = useAuth();
   const { data: members = [], loading: isMembersLoading } = useLiveData<Members[]>(
     QUERY_KEYS.MEMBERS,
@@ -111,7 +113,7 @@ const UserRegistrationForm = ({ email }: Props) => {
         member,
         member === OTHER_VALUE ? selectedRole : undefined,
         customName,
-        isPlayingCoach
+        isUniPassFlow ? false : isPlayingCoach
       );
     },
     onSuccess: (_, variables) => {
@@ -167,6 +169,15 @@ const UserRegistrationForm = ({ email }: Props) => {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4" autoComplete="off">
+        <div className="space-y-2">
+          <Button variant="link" size="link" onClick={onBack}>
+            <ArrowLeft />
+            Назад към вход
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            Имейл: <span className="font-medium text-foreground">{email}</span>
+          </p>
+        </div>
         <FormField
           control={form.control}
           name="member"
@@ -246,7 +257,7 @@ const UserRegistrationForm = ({ email }: Props) => {
                 </FormItem>
               )}
             />
-            {isPlayerRole(form.watch('selectedRole') ?? '') ? (
+            {!isUniPassFlow && isPlayerRole(form.watch('selectedRole') ?? '') ? (
               <FormField
                 control={form.control}
                 name="isPlayingCoach"
@@ -262,7 +273,8 @@ const UserRegistrationForm = ({ email }: Props) => {
             ) : null}
           </>
         ) : null}
-        {form.watch('member') !== OTHER_VALUE &&
+        {!isUniPassFlow &&
+        form.watch('member') !== OTHER_VALUE &&
         isPlayerRole(sortedMembers.find((member) => member.id === form.watch('member'))?.role ?? '') ? (
           <FormField
             control={form.control}

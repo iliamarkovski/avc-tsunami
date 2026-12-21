@@ -7,6 +7,10 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   EventResponse,
   Matches,
   Training,
@@ -15,13 +19,13 @@ import { useData } from '@/contexts';
 import { useUsersByResponse } from '@/hooks';
 import { cn, getDataById, isCoachRole, wrapUrlsInLinks } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
-import { ReactNode, useMemo } from 'react';
-import { google, CalendarEvent } from 'calendar-link';
+import { ReactNode, useEffect, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
+import { google, ics, CalendarEvent } from 'calendar-link';
 import { format, subMinutes } from 'date-fns';
 import { EventOptions, EventType, QueryKeys, Roles } from '@/types';
 import { QUERY_KEYS, TEAM_NAME } from '@/constants';
 import { CalendarPlus, Volleyball } from 'lucide-react';
-import ReactDOMServer from 'react-dom/server';
 import { setDocument, updateDocument } from '@/api';
 import { bg } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -45,6 +49,7 @@ type Props = {
   eventId: string;
   dateTime: Date;
   title: ReactNode;
+  calendarTitle: string;
   hall: string;
   badge?: string;
   message?: string;
@@ -93,6 +98,7 @@ const EventItem = ({
   eventId,
   dateTime,
   title,
+  calendarTitle,
   hall,
   badge,
   message,
@@ -100,16 +106,25 @@ const EventItem = ({
 }: Props) => {
   const { data } = useData();
   const { loggedInUser } = data;
+  const { hash, key } = useLocation();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const htmlId = `event-${queryKey}-${eventId}`;
+  const isTargeted = hash === `#${encodeURIComponent(htmlId)}`;
+
+  useEffect(() => {
+    if (!isTargeted) return;
+
+    const frame = requestAnimationFrame(() => {
+      cardRef.current?.scrollIntoView({ block: 'start' });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [isTargeted, htmlId, key]);
 
   const eventResponses = getDataById(data[queryKey] as Training[] | Matches[], eventId) as
     | EventResponseType
     | undefined;
   const responsesData = useUsersByResponse(eventResponses?.responses);
-
-  const calendarTitle = useMemo(
-    () => (typeof title === 'string' ? title : ReactDOMServer.renderToString(title)),
-    [title]
-  );
 
   const answer = loggedInUser ? eventResponses?.responses?.[loggedInUser.id!]?.answer : undefined;
   const formattedDate = format(dateTime, 'dd.MM.yyyy');
@@ -128,8 +143,8 @@ const EventItem = ({
   const isAdmin = loggedInUser?.isAdmin || loggedInUser?.isSuperAdmin;
 
   const canVote = useMemo(
-    () => isCurrent && !!loggedInUser && (isCoachRole(userRole) || !(!isUserActive && isVolleyMania)),
-    [isCurrent, loggedInUser, queryKey]
+    () => !!loggedInUser && (isCoachRole(userRole) || !(!isUserActive && isVolleyMania)),
+    [loggedInUser, isUserActive, isVolleyMania, userRole]
   );
 
   const canSeeResultsOnly = useMemo(
@@ -145,6 +160,48 @@ const EventItem = ({
       (isCoachRole(userRole) || !(!isUserActive && isVolleyMania) || isAdmin),
     [isCurrent, loggedInUser, queryKey]
   );
+
+  const isAppleDevice =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod|Macintosh/i.test(navigator.userAgent) || navigator.platform.startsWith('Mac'));
+  const isIOS =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform.startsWith('Mac') && navigator.maxTouchPoints > 1));
+
+  const calendarEvent = getEventInfo({
+    title: calendarTitle,
+    location: hall,
+    warmupTime: timeDiff,
+    startTime: dateTime,
+    eventType: queryKey as EventType,
+    canSeeDetails: !!canSeeDetails,
+  });
+
+  const handleAppleCalendarClick = () => {
+    const calendarUrl = ics(calendarEvent);
+    const dataSeparator = calendarUrl.indexOf(',');
+
+    if (!calendarUrl.startsWith('data:text/calendar') || dataSeparator < 0) {
+      throw new Error('Unable to generate an Apple Calendar event file.');
+    }
+
+    const calendarFile = new Blob([decodeURIComponent(calendarUrl.slice(dataSeparator + 1))], {
+      type: 'text/calendar;charset=utf-8',
+    });
+    const fileUrl = URL.createObjectURL(calendarFile);
+    const downloadLink = document.createElement('a');
+    downloadLink.href = fileUrl;
+    downloadLink.download = `event-${format(dateTime, 'yyyy-MM-dd')}.ics`;
+    document.body.append(downloadLink);
+    downloadLink.click();
+    downloadLink.remove();
+    window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
+
+    if (!isIOS) {
+      toast.info('Отворете изтегления .ics файл, за да го добавите в Apple календар.');
+    }
+  };
 
   const saveResponseMutation = useMutation({
     mutationKey: ['saveResponse', eventId],
@@ -178,10 +235,12 @@ const EventItem = ({
 
   return (
     <Card
-      className={cn('text-center', {
+      ref={cardRef}
+      id={htmlId}
+      className={cn('event-card text-center', {
         'bg-blue-400/10': isCurrent && !answer,
-        'bg-green-400/10': isCurrent && answer === 'yes',
-        'bg-red-400/10': isCurrent && answer === 'no',
+        'bg-green-400/10': answer === 'yes',
+        'bg-red-400/10': answer === 'no',
       })}>
       <CardHeader>
         {(canVote && !answer) || badge ? (
@@ -241,22 +300,42 @@ const EventItem = ({
             ) : null}
 
             {isFuture ? (
-              <a
-                className={cn(buttonVariants(), 'mt-5')}
-                href={google(
-                  getEventInfo({
-                    title: calendarTitle,
-                    location: hall,
-                    warmupTime: timeDiff,
-                    startTime: dateTime,
-                    eventType: queryKey as EventType,
-                    canSeeDetails: !!canSeeDetails,
-                  })
-                )}
-                target="_blank"
-                rel="noopener noreferrer">
-                <CalendarPlus /> Добави в календар
-              </a>
+              isAppleDevice ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className={cn(buttonVariants(), 'mt-5')}>
+                      <CalendarPlus /> Добави в календар
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="center" className="w-48">
+                    <DropdownMenuItem asChild>
+                      <a
+                        href={google(calendarEvent)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}>
+                        Google календар
+                      </a>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <button
+                        type="button"
+                        onClick={handleAppleCalendarClick}
+                        className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}>
+                        Apple календар
+                      </button>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <a
+                  className={cn(buttonVariants(), 'mt-5')}
+                  href={google(calendarEvent)}
+                  target="_blank"
+                  rel="noopener noreferrer">
+                  <CalendarPlus /> Добави в календар
+                </a>
+              )
             ) : null}
           </div>
         ) : null}

@@ -2,11 +2,19 @@ import { Matches, Members, Names, Training, Version } from '@/components';
 import { QUERY_KEYS } from '@/constants';
 import { useAuth } from '@/contexts';
 import { Filter, useLiveData } from '@/hooks';
-import { getDateByTimestamp, getDisplayedRole, getRoleFormValues } from '@/lib';
+import {
+  getDateByTimestamp,
+  getDisplayedRole,
+  getRoleFormValues,
+  getUnconfirmedEventSummary,
+  isCoachRole,
+  updateAppBadge,
+} from '@/lib';
 import { Roles } from '@/types';
 import { Timestamp } from 'firebase/firestore';
-import { createContext, ReactNode, useContext, useMemo } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTodayStart } from '@/hooks/useTodayStart';
 
 type Users = {
   customName: string | null;
@@ -84,11 +92,7 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     isHomePage ||
     ['/dashboard/halls', '/dashboard/volleymania', '/dashboard/ivl', '/dashboard/training'].includes(currentPath);
 
-  const todayStart = useMemo(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, []);
+  const todayStart = useTodayStart();
 
   const dateFilter: Filter[] = useMemo(
     () => [
@@ -123,19 +127,22 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     QUERY_KEYS.TRAINING,
     undefined,
     dateFilter,
-    isAuthenticated && isHomePage
+    isAuthenticated,
+    { retainDataWhenDisabled: isAuthenticated, cacheScope: user?.id }
   );
   const { data: ivl, loading: ivlLoading } = useLiveData<Matches[]>(
     QUERY_KEYS.IVL,
     undefined,
     dateFilter,
-    isAuthenticated && isHomePage
+    isAuthenticated,
+    { retainDataWhenDisabled: isAuthenticated, cacheScope: user?.id }
   );
   const { data: volleymania, loading: volleymaniaLoading } = useLiveData<Matches[]>(
     QUERY_KEYS.VOLLEYMANIA,
     undefined,
     dateFilter,
-    isAuthenticated && isHomePage
+    isAuthenticated,
+    { retainDataWhenDisabled: isAuthenticated, cacheScope: user?.id }
   );
   const { data: users, loading: usersLoading } = useLiveData<Users>(
     QUERY_KEYS.USERS,
@@ -216,6 +223,16 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     usersLoading,
     versionLoading,
   ].some(Boolean);
+
+  const badgeUserId = !isLoading && loggedInUser?.isMember ? loggedInUser.id : undefined;
+  const canVoteVolleyMania = !!loggedInUser && (loggedInUser.isActive || isCoachRole(loggedInUser.role));
+  const unconfirmedEventCount = getUnconfirmedEventSummary(sortedData, badgeUserId, canVoteVolleyMania).totalCount;
+
+  useEffect(() => {
+    if (!isLoading) {
+      void updateAppBadge(unconfirmedEventCount);
+    }
+  }, [isLoading, unconfirmedEventCount]);
 
   return <DataContext.Provider value={{ isLoading, data: sortedData }}>{children}</DataContext.Provider>;
 };

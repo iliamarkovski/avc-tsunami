@@ -80,4 +80,8 @@
   .break-word {
     word-break: break-word;
   }
+
+  .event-card {
+    scroll-margin-top: calc(8rem + env(safe-area-inset-top, 0px));
+  }
 }

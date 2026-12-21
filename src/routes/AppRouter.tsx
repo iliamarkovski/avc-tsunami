@@ -16,11 +16,11 @@ import {
   AttendancesPage,
 } from '@/components';
 import { QUERY_KEYS } from '@/constants';
-import { DataProvider, useAuth, useTheme } from '@/contexts';
+import { DataProvider, useAuth } from '@/contexts';
 import { RequireAccessRoutes } from '@/routes';
-import { Helmet } from 'react-helmet-async';
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router-dom';
 import { ReactNode } from 'react';
+import { usePushNotificationNavigation } from '@/hooks/usePushNotificationNavigation';
 
 type AccessLevel = 'guest' | 'authenticated' | 'admin' | 'superAdmin';
 
@@ -48,11 +48,15 @@ const AppRouteAccess = ({
   );
 };
 
-const DataProviderLayout = () => (
-  <DataProvider>
-    <Outlet />
-  </DataProvider>
-);
+const DataProviderLayout = () => {
+  usePushNotificationNavigation();
+
+  return (
+    <DataProvider>
+      <Outlet />
+    </DataProvider>
+  );
+};
 
 const router = createBrowserRouter([
   {
@@ -303,17 +307,6 @@ const router = createBrowserRouter([
   },
 ]);
 
-const AppRouter = () => {
-  const { theme } = useTheme();
-
-  return (
-    <>
-      <Helmet>
-        <meta name="theme-color" content={theme === 'light' ? '#ffffff' : '#020817'} />
-      </Helmet>
-      <RouterProvider router={router} />
-    </>
-  );
-};
+const AppRouter = () => <RouterProvider router={router} />;
 
 export { AppRouter };

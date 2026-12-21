@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { getAuth } from 'firebase-admin/auth';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
@@ -19,10 +20,37 @@ const REGISTERED_USERS_TOPIC = 'registered-users';
 const PUSH_SUBSCRIPTIONS = 'pushSubscriptions';
 const db = getFirestore();
 
+type CheckEmailRequest = {
+  email?: unknown;
+};
+
 type PushSubscriptionRequest = {
   token?: unknown;
   enabled?: unknown;
 };
+
+export const checkEmailRegistered = onCall<CheckEmailRequest>({ region: FUNCTION_REGION }, async (request) => {
+  const { email } = request.data;
+  if (typeof email !== 'string' || email.length > 254 || !email.includes('@') || email !== email.trim()) {
+    throw new HttpsError('invalid-argument', 'Невалиден имейл адрес.');
+  }
+
+  try {
+    await getAuth().getUserByEmail(email);
+    return { exists: true };
+  } catch (error) {
+    const errorCode =
+      typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : 'unknown';
+    if (errorCode === 'auth/user-not-found') {
+      return { exists: false };
+    }
+
+    logger.error('Failed to check whether an account exists.', { code: errorCode });
+    throw new HttpsError('internal', 'Неуспешна проверка на профила.');
+  }
+});
 
 const getTokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -232,6 +260,86 @@ const getChangedFields = async (
   return changes;
 };
 
+const getTodayStartSofia = () => {
+  const dateFormatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Sofia',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const dateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Sofia',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+  const getPart = (parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
+  const today = dateFormatter.formatToParts(new Date());
+  const utcMidnight = Date.UTC(getPart(today, 'year'), getPart(today, 'month') - 1, getPart(today, 'day'));
+  const sofiaAtUtcMidnight = dateTimeFormatter.formatToParts(new Date(utcMidnight));
+  const localTimeAsUtc = Date.UTC(
+    getPart(sofiaAtUtcMidnight, 'year'),
+    getPart(sofiaAtUtcMidnight, 'month') - 1,
+    getPart(sofiaAtUtcMidnight, 'day'),
+    getPart(sofiaAtUtcMidnight, 'hour'),
+    getPart(sofiaAtUtcMidnight, 'minute'),
+    getPart(sofiaAtUtcMidnight, 'second')
+  );
+  const timezoneOffset = localTimeAsUtc - utcMidnight;
+
+  return Timestamp.fromMillis(utcMidnight - timezoneOffset);
+};
+
+const getUpcomingEventSnapshots = async () => {
+  const todayStart = getTodayStartSofia();
+  const [training, ivl, volleymania] = await Promise.all(
+    ['training', 'ivl', 'volleymania'].map((collectionName) =>
+      db.collection(collectionName).where('dateTime', '>=', todayStart).get()
+    )
+  );
+
+  return { training: training.docs, ivl: ivl.docs, volleymania: volleymania.docs };
+};
+
+const isPlayerRole = (role: unknown) =>
+  role === 'setter' || role === 'receiver' || role === 'opposite' || role === 'blocker' || role === 'libero';
+
+const getUserUnconfirmedEventCount = async (
+  userId: string,
+  events: Awaited<ReturnType<typeof getUpcomingEventSnapshots>>
+) => {
+  const user = await db.collection('users').doc(userId).get();
+  const memberId = user.get('memberId');
+  if (typeof memberId !== 'string' || memberId.length === 0) return 0;
+
+  const member = await db.collection('members').doc(memberId).get();
+  if (!member.exists) return 0;
+
+  const role = member.get('role') || user.get('role');
+  const isPlayingCoach = member.get('isPlayingCoach') ?? user.get('isPlayingCoach');
+  const isCoach =
+    role === 'coach' ||
+    (typeof role === 'string' && role.startsWith('playingCoach:')) ||
+    (isPlayingCoach === true && isPlayerRole(role));
+  const canVoteVolleyMania = Boolean(member.get('active')) || isCoach;
+  const countUnanswered = (eventDocs: FirebaseFirestore.QueryDocumentSnapshot[]) =>
+    eventDocs.filter((event) => {
+      const responses = event.get('responses');
+      return !responses?.[userId]?.answer;
+    }).length;
+
+  return (
+    countUnanswered(events.training) +
+    countUnanswered(events.ivl) +
+    (canVoteVolleyMania ? countUnanswered(events.volleymania) : 0)
+  );
+};
+
 const notifyNewEvent = async (
   eventType: 'training' | 'ivl' | 'volleymania',
   eventId: string,
@@ -290,44 +398,73 @@ const notifyNewEvent = async (
       .map((subscription) => ({
         token: subscription.get('token'),
         subscription: subscription.ref,
+        userId: subscription.get('userId'),
       }))
       .filter(
-        (item): item is { token: string; subscription: FirebaseFirestore.DocumentReference } =>
-          typeof item.token === 'string'
+        (item): item is { token: string; subscription: FirebaseFirestore.DocumentReference; userId: string } =>
+          typeof item.token === 'string' && typeof item.userId === 'string'
       );
+
+    const upcomingEvents = tokens.length > 0 ? await getUpcomingEventSnapshots() : undefined;
+    const badgeCountByUser = new Map<string, Promise<number>>();
+    const tokensWithBadgeCount = await Promise.all(
+      tokens.map(async (item) => {
+        if (!upcomingEvents) return { ...item, badgeCount: 0 };
+
+        let badgeCount = badgeCountByUser.get(item.userId);
+        if (!badgeCount) {
+          badgeCount = getUserUnconfirmedEventCount(item.userId, upcomingEvents);
+          badgeCountByUser.set(item.userId, badgeCount);
+        }
+
+        return { ...item, badgeCount: await badgeCount };
+      })
+    );
+    const tokensByBadgeCount = new Map<number, typeof tokensWithBadgeCount>();
+    for (const item of tokensWithBadgeCount) {
+      const group = tokensByBadgeCount.get(item.badgeCount) ?? [];
+      group.push(item);
+      tokensByBadgeCount.set(item.badgeCount, group);
+    }
 
     let invalidTokensRemoved = 0;
-    for (let start = 0; start < tokens.length; start += 500) {
-      const batch = tokens.slice(start, start + 500);
-      const response = await getMessaging().sendEachForMulticast({
-        tokens: batch.map(({ token }) => token),
-        data: {
-          title: notificationTitle,
-          body: notificationBody,
-          url: '/?source=push',
-        },
-      });
-
-      const invalidTokenCodes = new Set([
-        'messaging/invalid-registration-token',
-        'messaging/registration-token-not-registered',
-      ]);
-      const invalidSubscriptions = response.responses.flatMap((item, index) =>
-        item.error && invalidTokenCodes.has(item.error.code) ? [batch[index].subscription] : []
-      );
-      await Promise.all(invalidSubscriptions.map((subscription) => subscription.delete()));
-      invalidTokensRemoved += invalidSubscriptions.length;
-
-      const retryableErrors = response.responses.filter(
-        (item) => item.error && !invalidTokenCodes.has(item.error.code)
-      );
-      if (retryableErrors.length > 0) {
-        logger.error('Failed to send some new-event push notifications.', {
-          eventType,
-          eventId,
-          failedCount: retryableErrors.length,
+    const invalidTokenCodes = new Set([
+      'messaging/invalid-registration-token',
+      'messaging/registration-token-not-registered',
+    ]);
+    for (const [badgeCount, groupedTokens] of tokensByBadgeCount) {
+      for (let start = 0; start < groupedTokens.length; start += 500) {
+        const batch = groupedTokens.slice(start, start + 500);
+        const response = await getMessaging().sendEachForMulticast({
+          tokens: batch.map(({ token }) => token),
+          data: {
+            title: notificationTitle,
+            body: notificationBody,
+            badgeCount: String(badgeCount),
+            url:
+              changeType === 'deleted'
+                ? '/?source=push'
+                : `/?source=push#event-${eventType}-${encodeURIComponent(eventId)}`,
+          },
         });
-        throw new Error('Failed to send some new-event push notifications.');
+
+        const invalidSubscriptions = response.responses.flatMap((item, index) =>
+          item.error && invalidTokenCodes.has(item.error.code) ? [batch[index].subscription] : []
+        );
+        await Promise.all(invalidSubscriptions.map((subscription) => subscription.delete()));
+        invalidTokensRemoved += invalidSubscriptions.length;
+
+        const retryableErrors = response.responses.filter(
+          (item) => item.error && !invalidTokenCodes.has(item.error.code)
+        );
+        if (retryableErrors.length > 0) {
+          logger.error('Failed to send some new-event push notifications.', {
+            eventType,
+            eventId,
+            failedCount: retryableErrors.length,
+          });
+          throw new Error('Failed to send some new-event push notifications.');
+        }
       }
     }
 

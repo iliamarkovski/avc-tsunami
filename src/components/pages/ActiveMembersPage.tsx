@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback, AvatarImage, Card, CardHeader, Separator } from '@/components';
+import { Avatar, AvatarFallback, AvatarImage, Card, CardHeader } from '@/components';
 import { useData } from '@/contexts';
 import { getRoleLabel } from '@/lib';
 import { Roles } from '@/types';
@@ -18,21 +18,23 @@ const ActiveMembersPage = () => {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
       {filteredMembers.map((member) => {
         return (
-          <Card key={member.id} className="flex flex-col">
-            <CardHeader className="grow items-center gap-2 p-4 text-center">
-              <Avatar className="aspect-square h-auto w-5/6 border">
-                <AvatarImage src={member.image} className="object-cover" />
-                <AvatarFallback>
-                  <User className="h-3/5 w-3/5 text-background" />
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex grow flex-col">
-                <p className="mb-2 text-lg"># {member.number}</p>
-                <h2 className="mb-auto text-xl font-semibold">
+          <Card key={member.id} className="flex flex-col overflow-hidden">
+            <Avatar className="aspect-square h-auto w-full rounded-none border-b border-border">
+              <AvatarImage src={member.image} className="object-cover" />
+              <AvatarFallback className="rounded-none">
+                <User className="h-3/5 w-3/5 text-background" />
+              </AvatarFallback>
+            </Avatar>
+            <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 p-2 sm:gap-3 sm:p-3">
+              <div className="flex shrink-0 flex-col items-center rounded-lg bg-muted/70 px-2 py-1.5 leading-none sm:px-3 sm:py-2">
+                <span className="text-[10px] font-semibold tracking-[0.18em] text-muted-foreground">№</span>
+                <span className="mt-1 text-2xl font-bold tabular-nums tracking-tight">{member.number}</span>
+              </div>
+              <div className="min-w-0 flex-1 text-right">
+                <h2 className="text-lg font-bold leading-tight tracking-tight">
                   {member.names} {member.captain ? '(к)' : null}
                 </h2>
-                <Separator className="mb-2 mt-3" />
-                <p className="mt-auto text-sm">{getRoleLabel(member.role as Roles)}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{getRoleLabel(member.role as Roles)}</p>
               </div>
             </CardHeader>
           </Card>

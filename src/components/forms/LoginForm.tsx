@@ -16,7 +16,7 @@ import { AuthRequestTimeoutError, useAuth } from '@/contexts';
 import { UserRegistrationForm } from '@/components';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FirebaseError } from 'firebase/app';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -32,9 +32,11 @@ const formSchema = z.object({
 export type LoginSchema = z.infer<typeof formSchema>;
 
 const LoginForm = () => {
-  const { login } = useAuth();
+  const { login, checkEmailExists } = useAuth();
   const [showUserForm, setShowUserForm] = useState(false);
+  const [isUniPassFlow, setIsUniPassFlow] = useState(false);
   const navigate = useNavigate();
+  const { search, hash } = useLocation();
 
   const form = useForm<LoginSchema>({
     resolver: zodResolver(formSchema),
@@ -44,15 +46,42 @@ const LoginForm = () => {
     },
   });
 
+  const emailCheckMutation = useMutation({
+    mutationFn: (values: LoginSchema) => checkEmailExists(values.email),
+    onSuccess: (exists, values) => {
+      if (exists) {
+        form.setError('password', {
+          type: 'manual',
+          message: 'Грешна парола',
+        });
+      } else if (values.password === import.meta.env.VITE_UNI_PASS) {
+        setIsUniPassFlow(true);
+        setShowUserForm(true);
+      } else {
+        form.setError('email', {
+          type: 'manual',
+          message: 'Потребител с такъв имейл не съществува',
+        });
+      }
+    },
+    onError: (error) => {
+      console.error('Failed to check whether an account exists:', error);
+      form.setError('password', {
+        type: 'manual',
+        message: 'Грешна парола',
+      });
+    },
+  });
+
   const loginMutation = useMutation({
     mutationFn: async (data: LoginSchema) => {
       return await login(data.email, data.password);
     },
     onSuccess: () => {
-      navigate('/');
+      navigate(hash.startsWith('#event-') ? { pathname: '/', search, hash } : '/');
       localStorage.clear();
     },
-    onError: (data: unknown) => {
+    onError: (data: unknown, variables) => {
       if (data instanceof AuthRequestTimeoutError) {
         toast.error(data.message);
         return;
@@ -65,19 +94,23 @@ const LoginForm = () => {
 
       switch (data.code) {
         case 'auth/user-not-found':
-          setShowUserForm(true);
+          if (variables.password === import.meta.env.VITE_UNI_PASS) {
+            setIsUniPassFlow(true);
+            setShowUserForm(true);
+          } else {
+            form.setError('email', {
+              type: 'manual',
+              message: 'Потребител с такъв имейл не съществува',
+            });
+          }
           break;
 
         case 'auth/invalid-credential':
+          emailCheckMutation.mutate(variables);
+          break;
+
         case 'auth/too-many-requests':
-          if (data.code === 'auth/invalid-credential') {
-            form.setError('password', {
-              type: 'manual',
-              message: 'Грешен имейл или парола',
-            });
-          } else {
-            toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно.');
-          }
+          toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно.');
           break;
 
         case 'auth/wrong-password':
@@ -94,18 +127,24 @@ const LoginForm = () => {
     },
   });
 
-  const isLoading = loginMutation.isPending;
+  const isLoading = loginMutation.isPending || emailCheckMutation.isPending;
 
   const handleSubmit = (values: LoginSchema) => {
-    if (values.password === import.meta.env.VITE_UNI_PASS) {
-      setShowUserForm(true);
-    } else {
-      loginMutation.mutate(values);
-    }
+    setIsUniPassFlow(values.password === import.meta.env.VITE_UNI_PASS);
+    loginMutation.mutate(values);
   };
 
   if (showUserForm) {
-    return <UserRegistrationForm email={form.watch('email')} />;
+    return (
+      <UserRegistrationForm
+        email={form.watch('email')}
+        isUniPassFlow={isUniPassFlow}
+        onBack={() => {
+          setShowUserForm(false);
+          setIsUniPassFlow(false);
+        }}
+      />
+    );
   }
 
   return (

@@ -28,7 +28,7 @@ const EventsMatchesList = ({ queryKey }: Props) => {
     <div className="grid gap-4">
       <Collapsible open={isOpen} onOpenChange={setIsOpen} className="relative space-y-4">
         <CollapsibleContent className="grid gap-4">
-          <ArchivedEvents queryKey={queryKey} halls={halls} teams={teams} />
+          {isOpen ? <ArchivedEvents queryKey={queryKey} halls={halls} teams={teams} /> : null}
         </CollapsibleContent>
         <CollapsibleTrigger asChild>
           <Button variant="outline" className="sticky bottom-4">
