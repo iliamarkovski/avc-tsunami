@@ -239,8 +239,8 @@ const EventItem = ({
       id={htmlId}
       className={cn('event-card text-center', {
         'bg-blue-400/10': isCurrent && !answer,
-        'bg-green-400/10': isCurrent && answer === 'yes',
-        'bg-red-400/10': isCurrent && answer === 'no',
+        'bg-green-400/10': answer === 'yes',
+        'bg-red-400/10': answer === 'no',
       })}>
       <CardHeader>
         {(canVote && !answer) || badge ? (
