@@ -14,7 +14,7 @@ import { getUnconfirmedEventSummary, isCoachRole } from '@/lib';
 import { ReactNode, useState } from 'react';
 import { PushNotificationsBanner } from '@/components/ui/PushNotificationsBanner';
 import { TriangleAlert } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 type Views = 'list' | 'tabs';
 
@@ -35,6 +35,8 @@ const ViewComponent: Record<Views, ReactNode> = {
 
 const HomePage = () => {
   const { data, isLoading } = useData();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { loggedInUser } = data;
   const userId = !isLoading && loggedInUser?.isMember ? loggedInUser.id : undefined;
   const canVoteVolleyMania = !!loggedInUser && (loggedInUser.isActive || isCoachRole(loggedInUser.role));
@@ -52,6 +54,9 @@ const HomePage = () => {
   const handleChange = (view: Views) => {
     setValue(view);
     localStorage.setItem(LOCAL_STORAGE_VIEW, view);
+    if (location.hash) {
+      navigate({ pathname: location.pathname, search: location.search, hash: '' }, { replace: true });
+    }
   };
 
   return (

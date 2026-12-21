@@ -4,7 +4,7 @@ import { useData } from '@/contexts';
 import { QueryKeys } from '@/types';
 import { Tabs } from '@radix-ui/react-tabs';
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 type Tabs = {
   title: string;
@@ -29,7 +29,9 @@ const tabs: Tabs = [
 const EventsTabs = () => {
   const { data } = useData();
   const { loggedInUser } = data;
-  const { hash, key } = useLocation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { hash, key } = location;
 
   const savedTab = localStorage.getItem(LOCAL_STORAGE_TAB) as QueryKeys | null;
   const targetTab = tabs.find((tab) => hash.startsWith(`#event-${tab.value}-`))?.value;
@@ -45,6 +47,9 @@ const EventsTabs = () => {
   const handleTabChange = (value: QueryKeys) => {
     setSelectedTab(value);
     localStorage.setItem(LOCAL_STORAGE_TAB, value);
+    if (location.hash) {
+      navigate({ pathname: location.pathname, search: location.search, hash: '' }, { replace: true });
+    }
   };
 
   return (
