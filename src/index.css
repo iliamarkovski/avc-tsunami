@@ -82,6 +82,6 @@
   }
 
   .event-card {
-    scroll-margin-top: 8rem;
+    scroll-margin-top: calc(8rem + env(safe-area-inset-top, 0px));
   }
 }
