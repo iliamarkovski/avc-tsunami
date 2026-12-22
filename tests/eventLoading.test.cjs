@@ -373,6 +373,35 @@ test('upcoming events allow voting even when they are not the current event', ()
   assert.equal(containsResponse(tree), true);
 });
 
+test('the schedule badge stays inline regardless of the active navigation item', () => {
+  let pathname = '/team';
+  let count = 2;
+  const { HeaderNav } = load('src/components/ui/HeaderNav.tsx', {
+    'react-router-dom': { Link: component, useLocation: () => ({ pathname }) },
+    '@/components': { buttonVariants: () => '' },
+    '@/contexts': { useData: () => ({ data: { loggedInUser: { id: 'user', isMember: true } } }) },
+    '@/lib': {
+      cn: (...classes) => classes.filter(Boolean).join(' '),
+      getUnconfirmedEventSummary: () => ({ totalCount: count }),
+      isCoachRole: () => false,
+    },
+  });
+  const scheduleBadge = () => {
+    const wrapper = React.Children.toArray(HeaderNav().props.children)[0];
+    const link = wrapper.props.children;
+    return React.Children.toArray(link.props.children).find((child) => child.type === 'span');
+  };
+
+  assert.equal(scheduleBadge().props.children, 2);
+  assert.doesNotMatch(scheduleBadge().props.className, /\babsolute\b/);
+  pathname = '/';
+  count = 100;
+  assert.equal(scheduleBadge().props.children, '99+');
+  assert.doesNotMatch(scheduleBadge().props.className, /\babsolute\b/);
+  count = 0;
+  assert.equal(scheduleBadge(), undefined);
+});
+
 test('saving an attendance response removes the URL anchor only on success', async () => {
   const EventResponse = () => null;
   const calls = [];

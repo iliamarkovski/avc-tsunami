@@ -29,7 +29,7 @@ const HeaderNav = () => {
         const isScheduleLink = link.url === '/';
 
         return (
-          <div key={link.url} className={cn('relative isolate inline-flex', isScheduleLink && 'z-10')}>
+          <div key={link.url} className="inline-flex">
             <Link
               to={link.url}
               title={isScheduleLink && unconfirmedCount > 0 ? `${unconfirmedCount} непотвърдени събития` : undefined}
@@ -39,14 +39,14 @@ const HeaderNav = () => {
                 isActive ? 'border-input' : 'border-transparent'
               )}>
               {link.title}
+              {isScheduleLink && unconfirmedCount > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground ring-2 ring-background">
+                  {unconfirmedCount > 99 ? '99+' : unconfirmedCount}
+                </span>
+              ) : null}
             </Link>
-            {isScheduleLink && unconfirmedCount > 0 ? (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-2 -top-2 z-50 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground ring-2 ring-background">
-                {unconfirmedCount > 99 ? '99+' : unconfirmedCount}
-              </span>
-            ) : null}
           </div>
         );
       })}
