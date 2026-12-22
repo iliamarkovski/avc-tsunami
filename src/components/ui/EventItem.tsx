@@ -20,7 +20,7 @@ import { useUsersByResponse } from '@/hooks';
 import { cn, getDataById, isCoachRole, wrapUrlsInLinks } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
 import { ReactNode, useEffect, useMemo, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { google, ics, CalendarEvent } from 'calendar-link';
 import { format, subMinutes } from 'date-fns';
 import { EventOptions, EventType, QueryKeys, Roles } from '@/types';
@@ -106,7 +106,9 @@ const EventItem = ({
 }: Props) => {
   const { data } = useData();
   const { loggedInUser } = data;
-  const { hash, key } = useLocation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { hash, key } = location;
   const cardRef = useRef<HTMLDivElement>(null);
   const htmlId = `event-${queryKey}-${eventId}`;
   const isTargeted = hash === `#${encodeURIComponent(htmlId)}`;
@@ -206,7 +208,7 @@ const EventItem = ({
   const saveResponseMutation = useMutation({
     mutationKey: ['saveResponse', eventId],
     mutationFn: async (selectedValue: string) => {
-      if (!loggedInUser) return;
+      if (!loggedInUser) throw new Error('Cannot save a response without a logged-in user.');
 
       if (eventResponses) {
         await updateDocument(queryKey, eventId, {
@@ -221,6 +223,14 @@ const EventItem = ({
             [loggedInUser.id!]: { answer: selectedValue },
           },
         });
+      }
+    },
+    onSuccess: () => {
+      if (location.hash) {
+        navigate(
+          { pathname: location.pathname, search: location.search, hash: '' },
+          { replace: true, state: location.state, preventScrollReset: true }
+        );
       }
     },
     onError: (error) => {

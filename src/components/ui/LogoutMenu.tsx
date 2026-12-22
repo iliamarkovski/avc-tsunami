@@ -14,7 +14,7 @@ import {
 } from '@/components';
 import { PushNotificationSettings } from './PushNotificationSettings';
 import { useAuth, useData } from '@/contexts';
-import { cn, getFirstChars, getUnconfirmedEventSummary, isCoachRole } from '@/lib';
+import { cn, getFirstChars } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
 import { CalendarCheck, LogOut, UserPen, Wrench } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -22,11 +22,8 @@ import { toast } from 'sonner';
 const LogoutMenu = () => {
   const { logout } = useAuth();
   const navigate = useNavigate();
-  const { data, isLoading } = useData();
+  const { data } = useData();
   const { loggedInUser } = data;
-  const userId = !isLoading && loggedInUser?.isMember ? loggedInUser.id : undefined;
-  const canVoteVolleyMania = !!loggedInUser && (loggedInUser.isActive || isCoachRole(loggedInUser.role));
-  const unconfirmedCount = getUnconfirmedEventSummary(data, userId, canVoteVolleyMania).totalCount;
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
@@ -53,7 +50,7 @@ const LogoutMenu = () => {
           <Button
             variant="outline"
             size="icon"
-            title={unconfirmedCount > 0 ? `${unconfirmedCount} непотвърдени събития` : 'menu button'}
+            title="menu button"
             className="relative overflow-hidden">
             <Avatar className="absolute inset-0 h-full w-full rounded-none">
               <AvatarImage src={loggedInUser?.image!} className="h-full w-full object-cover" />
@@ -63,13 +60,6 @@ const LogoutMenu = () => {
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
-        {unconfirmedCount > 0 ? (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-2 -top-2 z-50 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground ring-2 ring-background">
-            {unconfirmedCount > 99 ? '99+' : unconfirmedCount}
-          </span>
-        ) : null}
       </div>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>{loggedInUser?.names}</DropdownMenuLabel>

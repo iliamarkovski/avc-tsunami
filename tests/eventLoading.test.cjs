@@ -352,7 +352,7 @@ test('upcoming events allow voting even when they are not the current event', ()
     },
     '@/api': { setDocument() {}, updateDocument() {} },
     '@tanstack/react-query': { useMutation: () => ({ mutate() {} }) },
-    'react-router-dom': { useLocation: () => ({ hash: '', key: 'default' }) },
+    'react-router-dom': { useLocation: () => ({ hash: '', key: 'default' }), useNavigate: () => () => {} },
     'calendar-link': { google: () => '#' },
   });
   const tree = EventItem({
@@ -371,4 +371,73 @@ test('upcoming events allow voting even when they are not the current event', ()
     return React.Children.toArray(node.props?.children).some(containsResponse);
   };
   assert.equal(containsResponse(tree), true);
+});
+
+test('saving an attendance response removes the URL anchor only on success', async () => {
+  const EventResponse = () => null;
+  const calls = [];
+  let location = { pathname: '/', search: '?view=list', hash: '#event-training-1', state: { source: 'notification' } };
+  let shouldFail = false;
+  let pending;
+  const { EventItem } = load('src/components/ui/EventItem.tsx', {
+    react: { ...React, useEffect() {}, useMemo: (factory) => factory(), useRef: () => ({ current: null }) },
+    '@/components': new Proxy({}, { get: (_target, name) => name === 'EventResponse' ? EventResponse : component }),
+    '@/contexts': { useData: () => ({ data: { loggedInUser: { id: 'user', isActive: true }, training: [] } }) },
+    '@/hooks': { useUsersByResponse: () => ({ yes: [], no: [] }) },
+    '@/lib': {
+      cn: () => '',
+      getDataById: () => undefined,
+      isCoachRole: () => false,
+      wrapUrlsInLinks: (value) => value,
+    },
+    '@/constants': { QUERY_KEYS: { TRAINING: 'training', VOLLEYMANIA: 'volleymania' }, TEAM_NAME: 'AVC Tsunami' },
+    '@/api': { setDocument: async () => { if (shouldFail) throw new Error('save failed'); } },
+    '@tanstack/react-query': {
+      useMutation: (options) => ({
+        mutate: (value) => {
+          pending = options.mutationFn(value).then(options.onSuccess, options.onError);
+        },
+      }),
+    },
+    'react-router-dom': {
+      useLocation: () => location,
+      useNavigate: () => (...args) => calls.push(args),
+    },
+    'calendar-link': { google: () => '#' },
+    sonner: { toast: { error() {} } },
+  }, { console: { error() {} } });
+
+  const respond = (answer) => {
+    const tree = EventItem({
+      isFuture: true, queryKey: 'training', eventId: '1', dateTime: new Date(2027, 0, 1),
+      title: 'Тренировка', calendarTitle: 'Тренировка', hall: 'Зала',
+    });
+    const findResponse = (node) => {
+      if (!node || typeof node !== 'object') return undefined;
+      if (node.type === EventResponse) return node;
+      return React.Children.toArray(node.props?.children).map(findResponse).find(Boolean);
+    };
+    findResponse(tree).props.onChange(answer);
+    return pending;
+  };
+
+  for (const answer of ['yes', 'no']) {
+    await respond(answer);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0].pathname, '/');
+    assert.equal(calls[0][0].search, '?view=list');
+    assert.equal(calls[0][0].hash, '');
+    assert.equal(calls[0][1].replace, true);
+    assert.strictEqual(calls[0][1].state, location.state);
+    calls.length = 0;
+  }
+
+  shouldFail = true;
+  await respond('yes');
+  assert.equal(calls.length, 0);
+
+  shouldFail = false;
+  location = { ...location, hash: '' };
+  await respond('yes');
+  assert.equal(calls.length, 0);
 });
