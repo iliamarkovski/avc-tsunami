@@ -233,7 +233,7 @@ const UserRegistrationForm = ({ email, isUniPassFlow, onBack }: Props) => {
               name="selectedRole"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Роля</FormLabel>
+                  <FormLabel>Позиция</FormLabel>
                   <Select
                     onValueChange={(value) => {
                       field.onChange(value);
@@ -242,7 +242,7 @@ const UserRegistrationForm = ({ email, isUniPassFlow, onBack }: Props) => {
                     value={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Изберете роля" />
+                        <SelectValue placeholder="Изберете позиция" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>

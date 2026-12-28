@@ -213,7 +213,7 @@ const UserEditForm = ({
               name="role"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Роля</FormLabel>
+                  <FormLabel>Позиция</FormLabel>
                   <Select
                     onValueChange={(value) => {
                       field.onChange(value);
@@ -222,7 +222,7 @@ const UserEditForm = ({
                     value={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Изберете роля" />
+                        <SelectValue placeholder="Изберете позиция" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -238,59 +238,34 @@ const UserEditForm = ({
                 </FormItem>
               )}
             />
-            {isPlayerRole(form.watch('role') ?? '') ? (
-              <FormField
-                control={form.control}
-                name="isPlayingCoach"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center gap-2 rounded-md border p-4">
-                    <FormControl>
-                      <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                    </FormControl>
-                    <FormLabel className="!mt-0 cursor-pointer">Играещ треньор</FormLabel>
-                  </FormItem>
-                )}
-              />
-            ) : null}
           </>
         ) : null}
-        {form.watch('member') === OTHER_VALUE &&
-        isPlayerRole(form.watch('role') ?? '') ? (
-          <FormField
-            control={form.control}
-            name="isPlayingCoach"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center gap-2 rounded-md border p-4">
-                <FormControl>
-                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                </FormControl>
-                <FormLabel className="!mt-0 cursor-pointer">Играещ треньор</FormLabel>
-              </FormItem>
-            )}
-          />
+
+        {form.watch('member') !== OTHER_VALUE ? (
+          <>
+            <FormField
+              control={form.control}
+              name="isAdmin"
+              render={({ field }) => (
+                <Label className="flex cursor-pointer flex-row items-center gap-2 rounded-md border p-4">
+                  <Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={id === SUPER_ADMIN_ID} />
+                  Админ
+                </Label>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="isSuperAdmin"
+              render={({ field }) => (
+                <Label className="flex cursor-pointer flex-row items-center gap-2 rounded-md border p-4">
+                  <Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={id === SUPER_ADMIN_ID} />
+                  Суперадмин
+                </Label>
+              )}
+            />
+          </>
         ) : null}
-
-        <FormField
-          control={form.control}
-          name="isAdmin"
-          render={({ field }) => (
-            <Label className="flex cursor-pointer flex-row items-center gap-2 rounded-md border p-4">
-              <Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={id === SUPER_ADMIN_ID} />
-              Админ
-            </Label>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="isSuperAdmin"
-          render={({ field }) => (
-            <Label className="flex cursor-pointer flex-row items-center gap-2 rounded-md border p-4">
-              <Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={id === SUPER_ADMIN_ID} />
-              Суперадмин
-            </Label>
-          )}
-        />
 
         <div className="!mt-8 grid grid-cols-2 gap-4">
           <Button type="button" variant="outline" onClick={onClose}>
