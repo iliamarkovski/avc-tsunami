@@ -22,6 +22,7 @@ const EventsTrainingsList = () => {
             id={event.id!}
             dateTime={dateTime}
             hall={hall}
+            hallId={event.hall}
             isCurrent={index === 0}
             message={event.message}
           />

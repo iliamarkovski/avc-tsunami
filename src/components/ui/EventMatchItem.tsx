@@ -8,6 +8,7 @@ export type EventMatchProps = {
   id: string;
   isHost: boolean;
   hall: string;
+  hallId: string;
   gamesHost?: string;
   gamesGuest?: string;
   dateTime: Date;
@@ -25,6 +26,7 @@ const EventMatchItem = ({
   id,
   isHost,
   hall,
+  hallId,
   gamesHost,
   gamesGuest,
   dateTime,
@@ -53,6 +55,7 @@ const EventMatchItem = ({
       title={<MatchTitle isHost={isHost} opponent={opponent} gamesHost={gamesHost} gamesGuest={gamesGuest} />}
       calendarTitle={`${homeTeam} ${score} ${guestTeam}`}
       hall={hall}
+      hallId={hallId}
       badge={badge}
       message={message}
       isFuture={isFuture}>

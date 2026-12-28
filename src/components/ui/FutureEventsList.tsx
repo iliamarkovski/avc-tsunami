@@ -75,6 +75,7 @@ const FutureEventsList = () => {
               id={event.id!}
               dateTime={dateTime}
               hall={hall}
+              hallId={event.hall}
             />
           );
         }
@@ -94,6 +95,7 @@ const FutureEventsList = () => {
             queryKey={event.tag as QueryKeys}
             dateTime={dateTime}
             hall={hall}
+            hallId={event.hall}
             opponent={opponent}
             isHost={event.host}
             isFuture

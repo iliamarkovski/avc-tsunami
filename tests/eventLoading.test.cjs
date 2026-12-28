@@ -380,6 +380,77 @@ test('upcoming events allow voting even when they are not the current event', ()
   assert.equal(containsResponse(tree), true);
 });
 
+test('event cards show the selected hall town without changing the calendar location', () => {
+  const CardDescription = () => null;
+  const components = new Proxy({}, {
+    get: (_target, name) => name === 'CardDescription' ? CardDescription : component,
+  });
+  let calendarLocation;
+  const { EventItem } = load('src/components/ui/EventItem.tsx', {
+    react: {
+      ...React,
+      useEffect: () => {},
+      useMemo: (factory) => factory(),
+      useRef: () => ({ current: null }),
+      useState: (initial) => [initial, () => {}],
+    },
+    '@/components': components,
+    '@/contexts': {
+      useData: () => ({
+        data: {
+          training: [],
+          halls: [
+            { id: 'sofia', name: 'Зала', town: '217' },
+            { id: 'plovdiv', name: 'Зала', town: '176' },
+            { id: 'old', name: 'Стара' },
+          ],
+        },
+      }),
+    },
+    '@/hooks': { useUsersByResponse: () => ({ yes: [], no: [] }) },
+    '@/lib': {
+      cn: () => '',
+      getDataById: () => undefined,
+      getTownLabel: (id) => ({ 217: 'София', 176: 'Пловдив' })[id],
+      isCoachRole: () => false,
+      wrapUrlsInLinks: (value) => value,
+    },
+    '@/constants': { QUERY_KEYS: { TRAINING: 'training', VOLLEYMANIA: 'volleymania' }, TEAM_NAME: 'AVC Tsunami' },
+    '@/api': { setDocument() {}, updateDocument() {} },
+    '@tanstack/react-query': { useMutation: () => ({ mutate() {} }) },
+    'react-router-dom': { useLocation: () => ({ hash: '', key: 'default' }), useNavigate: () => () => {} },
+    'calendar-link': { google: (event) => { calendarLocation = event.location; return '#'; } },
+  });
+  const text = (node) => {
+    if (typeof node === 'string') return node;
+    if (!node || typeof node !== 'object') return '';
+    return React.Children.toArray(node.props?.children).map(text).join('');
+  };
+  const descriptions = (node) => {
+    if (!node || typeof node !== 'object') return [];
+    return [
+      ...(node.type === CardDescription ? [text(node)] : []),
+      ...React.Children.toArray(node.props?.children).flatMap(descriptions),
+    ];
+  };
+  const render = (hallId, hall = 'Зала') => EventItem({
+    queryKey: 'training',
+    eventId: 'event',
+    dateTime: new Date(2027, 0, 1, 18),
+    title: 'Тренировка',
+    calendarTitle: 'Тренировка',
+    hall,
+    hallId,
+    isFuture: true,
+  });
+
+  assert.ok(descriptions(render('sofia')).includes('зала Зала, София'));
+  assert.ok(descriptions(render('plovdiv')).includes('зала Зала, Пловдив'));
+  assert.ok(descriptions(render('old', 'Стара')).includes('зала Стара'));
+  assert.ok(descriptions(render('missing')).includes('зала Зала'));
+  assert.equal(calendarLocation, 'зала Зала');
+});
+
 test('the calendar dialog closes after either choice or when the app is hidden', () => {
   const Dialog = () => null;
   const listeners = new Map();

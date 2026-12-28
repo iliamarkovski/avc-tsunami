@@ -12,3 +12,4 @@ export * from './wrapUrlsInLinks';
 export * from './versionToNumber';
 export * from './getUnconfirmedEventSummary';
 export * from './updateAppBadge';
+export * from './towns';

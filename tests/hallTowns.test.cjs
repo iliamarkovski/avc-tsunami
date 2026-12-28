@@ -174,3 +174,41 @@ test('halls table displays towns and preserves them for editing; teams have no t
   const teamNodes = descendants(NamesPage({ queryKey: keys.TEAMS }));
   assert.equal(teamNodes.some((node) => node.type === heads && node.props.children === 'Град'), false);
 });
+
+test('all schedule views pass the hall ID to event cards', () => {
+  const Match = () => null;
+  const Training = () => null;
+  const listUi = new Proxy({}, {
+    get: (_target, name) => ({
+      __esModule: true,
+      EventMatchItem: Match,
+      EventTrainingItem: Training,
+    })[name] ?? component,
+  });
+  const event = { id: 'event', hall: 'hall-id', opponent: 'team', dateTime: new Date() };
+  const data = { ivl: [event], volleymania: [], training: [event], halls: [], teams: [] };
+  const mocks = {
+    react: { ...React, useMemo: (factory) => factory(), useState: () => [false, () => {}] },
+    '@/components': listUi,
+    '@/constants': { QUERY_KEYS: { IVL: 'ivl', VOLLEYMANIA: 'volleymania', TRAINING: 'training' } },
+    '@/contexts': { useData: () => ({ data }), useAuth: () => ({ user: { id: 'user' } }) },
+    '@/lib': { getDateByTimestamp: (date) => date, getNameById: () => 'Name' },
+    '@/config': { db: {} },
+    '@/hooks/useTodayStart': { useTodayStart: () => new Date() },
+    '@tanstack/react-query': { useQuery: () => ({ data: [event] }) },
+  };
+  const { FutureEventsList } = load('src/components/ui/FutureEventsList.tsx', mocks);
+  const { EventsMatchesList } = load('src/components/ui/EventsMatchesList.tsx', mocks);
+  const { EventsTrainingsList } = load('src/components/ui/EventsTrainingsList.tsx', mocks);
+  const { ArchivedEvents } = load('src/components/ui/ArchivedEvents.tsx', mocks);
+  for (const tree of [
+    FutureEventsList(),
+    EventsMatchesList({ queryKey: 'ivl' }),
+    EventsTrainingsList(),
+    ArchivedEvents({ queryKey: 'ivl', halls: [], teams: [] }),
+  ]) {
+    const cards = descendants(tree).filter((node) => node.type === Match || node.type === Training);
+    assert.ok(cards.length > 0);
+    for (const card of cards) assert.equal(card.props.hallId, 'hall-id');
+  }
+});

@@ -19,7 +19,7 @@ import {
 } from '@/components';
 import { useData } from '@/contexts';
 import { useUsersByResponse } from '@/hooks';
-import { cn, getDataById, isCoachRole, wrapUrlsInLinks } from '@/lib';
+import { cn, getDataById, getTownLabel, isCoachRole, wrapUrlsInLinks } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -53,6 +53,7 @@ type Props = {
   title: ReactNode;
   calendarTitle: string;
   hall: string;
+  hallId: string;
   badge?: string;
   message?: string;
 };
@@ -102,12 +103,14 @@ const EventItem = ({
   title,
   calendarTitle,
   hall,
+  hallId,
   badge,
   message,
   isFuture,
 }: Props) => {
   const { data } = useData();
   const { loggedInUser } = data;
+  const hallTown = data.halls?.find((item) => item.id === hallId)?.town;
   const location = useLocation();
   const navigate = useNavigate();
   const { hash, key } = location;
@@ -304,7 +307,7 @@ const EventItem = ({
           </>
         )}
         <CardTitle>{title}</CardTitle>
-        <CardDescription>зала {hall}</CardDescription>
+        <CardDescription>зала {hall}{hallTown ? `, ${getTownLabel(hallTown)}` : ''}</CardDescription>
 
         {(canVote || canSeeResultsOnly) && message ? (
           <Alert className="!mt-5 w-auto self-center border-secondary">

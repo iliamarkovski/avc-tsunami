@@ -93,6 +93,7 @@ const ArchivedEvents = ({ queryKey, halls, teams }: Props) => {
             id={event.id!}
             dateTime={dateTime}
             hall={hall}
+            hallId={event.hall}
             isHost={event.host}
             opponent={opponent}
             gamesHost={event.gamesHost}
