@@ -20,8 +20,8 @@ const load = (file, mocks = {}) => {
   return context.exports;
 };
 
-const { TOWNS } = load('src/constants/towns.ts');
-const townHelpers = load('src/lib/towns.ts', { '@/constants': { TOWNS } });
+const { TOWNS } = load('functions/src/towns.ts');
+const townHelpers = load('functions/src/townLabels.ts', { './towns': { TOWNS } });
 const keys = { HALLS: 'halls', TEAMS: 'teams' };
 const component = () => null;
 const ui = new Proxy({}, { get: (_target, name) => name === '__esModule' ? true : component });

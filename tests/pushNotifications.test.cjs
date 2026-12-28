@@ -7,6 +7,88 @@ const ts = require('typescript');
 
 const root = path.resolve(__dirname, '..');
 
+test('push event details and hall changes include towns, while older halls remain unchanged', async () => {
+  const sent = [];
+  const documents = {
+    halls: {
+      sofia: { name: 'Арена', town: '217' },
+      byala: { name: 'Зала', town: '38' },
+      old: { name: 'Стара' },
+    },
+    teams: { opponent: { name: 'Съперник' } },
+    users: { user: {} },
+  };
+  const snapshot = (data = {}) => ({ get: (field) => data[field] });
+  const collection = (name) => ({
+    doc: (id) => ({ get: async () => snapshot(documents[name]?.[id]) }),
+    where: () => ({ get: async () => ({ docs: [] }) }),
+    get: async () => ({
+      docs: name === 'pushSubscriptions'
+        ? [{ ...snapshot({ userId: 'user', token: 'token' }), ref: { delete: async () => {} } }]
+        : [],
+    }),
+  });
+  class Timestamp {
+    static fromMillis(value) { return value; }
+  }
+  const passthrough = (_options, callback) => callback;
+  const mocks = {
+    'firebase-admin/auth': { getAuth: () => ({}) },
+    'firebase-admin/app': { initializeApp() {} },
+    'firebase-admin/firestore': { getFirestore: () => ({ collection }), Timestamp },
+    'firebase-admin/messaging': {
+      getMessaging: () => ({
+        sendEachForMulticast: async (message) => {
+          sent.push(message.data);
+          return { responses: [{ success: true }] };
+        },
+      }),
+    },
+    'firebase-functions': { logger: { info() {}, error() {} } },
+    'firebase-functions/v2/firestore': {
+      onDocumentCreated: passthrough,
+      onDocumentDeleted: passthrough,
+      onDocumentUpdated: passthrough,
+      onDocumentWritten: passthrough,
+    },
+    'firebase-functions/v2/https': { onCall: passthrough, HttpsError: class extends Error {} },
+  };
+  const load = (file, dependencies = {}) => {
+    const { outputText } = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    });
+    const context = {
+      exports: {},
+      require: (name) => dependencies[name] ?? mocks[name] ?? require(name),
+      console,
+    };
+    vm.runInNewContext(outputText, context);
+    return context.exports;
+  };
+  const towns = load('functions/src/towns.ts');
+  const labels = load('functions/src/townLabels.ts', { './towns': towns });
+  const functions = load('functions/src/index.ts', { './townLabels': labels });
+  const created = (data) => ({ params: { eventId: 'event' }, data: { data: () => data } });
+  const changed = (before, after) => ({
+    params: { eventId: 'event' },
+    data: { before: { data: () => before }, after: { data: () => after } },
+  });
+
+  await functions.notifyNewTraining(created({ hall: 'sofia' }));
+  await functions.notifyUpdatedIvlMatch(changed(
+    { hall: 'sofia', opponent: 'opponent', host: true },
+    { hall: 'byala', opponent: 'opponent', host: true }
+  ));
+  await functions.notifyDeletedTraining(created({ hall: 'old' }));
+  assert.equal(sent[0].body, 'Дата не е зададена, AVC Tsunami, зала Арена, София');
+  assert.equal(
+    sent[1].body,
+    'Дата не е зададена, AVC Tsunami срещу Съперник, зала Зала, Бяла (обл. Варна)\n' +
+      '📝 зала Арена, София → Зала, Бяла (обл. Варна)'
+  );
+  assert.equal(sent[2].body, 'Дата не е зададена, AVC Tsunami, зала Стара');
+});
+
 const createWorker = (clients = []) => {
   const listeners = new Map();
   const calls = [];

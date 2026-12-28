@@ -11,6 +11,7 @@ import {
   onDocumentWritten,
 } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { getTownLabel } from './townLabels';
 
 initializeApp();
 
@@ -203,7 +204,7 @@ const formatEventDate = (dateTime: unknown) => {
   return `${value('day')}.${value('month')}.${value('year')}г., ${value('hour')}:${value('minute')}ч.`;
 };
 
-const getDocumentName = async (collectionName: 'halls' | 'teams', documentId: unknown) => {
+const getDocumentName = async (collectionName: 'teams', documentId: unknown) => {
   if (typeof documentId !== 'string' || documentId.length === 0) {
     return '';
   }
@@ -213,9 +214,21 @@ const getDocumentName = async (collectionName: 'halls' | 'teams', documentId: un
   return typeof name === 'string' ? name : '';
 };
 
+const getHallLabel = async (documentId: unknown) => {
+  if (typeof documentId !== 'string' || documentId.length === 0) {
+    return '';
+  }
+
+  const document = await db.collection('halls').doc(documentId).get();
+  const name = document.get('name');
+  const town = document.get('town');
+  if (typeof name !== 'string' || !name) return '';
+  return typeof town === 'string' && town ? `${name}, ${getTownLabel(town)}` : name;
+};
+
 const getEventDetails = async (eventType: 'training' | 'ivl' | 'volleymania', data: FirebaseFirestore.DocumentData) => {
   const formattedDate = formatEventDate(data.dateTime);
-  const hallName = await getDocumentName('halls', data.hall);
+  const hallName = await getHallLabel(data.hall);
   const eventDetails = formattedDate ? `На ${formattedDate}` : 'Дата не е зададена';
 
   if (eventType === 'training') {
@@ -242,8 +255,8 @@ const getChangedFields = async (
     changes.push(`${beforeDate || 'не е зададено'} → ${afterDate || 'не е зададено'}`);
   }
   if (before.hall !== after.hall) {
-    const beforeHall = await getDocumentName('halls', before.hall);
-    const afterHall = await getDocumentName('halls', after.hall);
+    const beforeHall = await getHallLabel(before.hall);
+    const afterHall = await getHallLabel(after.hall);
     changes.push(`зала ${beforeHall || 'не е зададена'} → ${afterHall || 'не е зададена'}`);
   }
 
