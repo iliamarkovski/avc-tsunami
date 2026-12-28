@@ -81,7 +81,7 @@ const ProfileForm = () => {
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+      toast.error('Възникна грешка. Опитай отново по-късно.');
     },
   });
 

@@ -19,7 +19,7 @@ const AUTH_REQUEST_TIMEOUT_MS = 30_000;
 
 export class AuthRequestTimeoutError extends Error {
   constructor() {
-    super('Заявката за вход отнема твърде дълго. Проверете интернет връзката си и опитайте отново.');
+    super('Заявката за вход отнема твърде дълго. Провери интернет връзката си и опитай отново.');
     this.name = 'AuthRequestTimeoutError';
   }
 }
@@ -134,7 +134,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       } catch (error) {
         console.error('Failed to load authenticated user:', error);
         setUser(null);
-        toast.error('Неуспешно зареждане на потребителския профил. Моля, опитайте отново.');
+        toast.error('Неуспешно зареждане на потребителския профил. Опитай отново.');
       } finally {
         setIsLoading(false);
       }

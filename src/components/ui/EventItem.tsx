@@ -223,7 +223,7 @@ const EventItem = ({
     window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
 
     if (!isIOS) {
-      toast.info('Отворете изтегления .ics файл, за да го добавите в Apple календар.');
+      toast.info('Отвори изтегления .ics файл, за да го добавиш в Apple календар.');
     }
   };
 
@@ -257,7 +257,7 @@ const EventItem = ({
     },
     onError: (error) => {
       console.error('Error saving response:', error);
-      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+      toast.error('Възникна грешка. Опитай отново по-късно.');
     },
   });
 

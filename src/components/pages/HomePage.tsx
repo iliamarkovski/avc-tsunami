@@ -75,10 +75,10 @@ const HomePage = () => {
             <div>
               <p className="font-semibold leading-tight">
                 {unconfirmedEventsCount === 1
-                  ? 'Имате 1 събитие с непотвърдено присъствие'
-                  : `Имате ${unconfirmedEventsCount} събития с непотвърдено присъствие`}
+                  ? 'Имаш 1 събитие с непотвърдено присъствие'
+                  : `Имаш ${unconfirmedEventsCount} събития с непотвърдено присъствие`}
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">Потвърдете или откажете присъствието си.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Потвърди или откажи присъствието си.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 sm:shrink-0">

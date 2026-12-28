@@ -60,7 +60,7 @@ export const useLiveData = <T>(
 
     const handleError = (error: unknown, message: string) => {
       console.error(message, error);
-      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+      toast.error('Възникна грешка. Опитай отново по-късно.');
       setLoading(false);
     };
 

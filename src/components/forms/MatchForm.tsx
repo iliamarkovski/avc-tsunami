@@ -109,7 +109,7 @@ const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+      toast.error('Възникна грешка. Опитай отново по-късно.');
     },
   });
 
@@ -142,7 +142,7 @@ const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
       });
     } catch (error) {
       console.error('error:', error);
-      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+      toast.error('Възникна грешка. Опитай отново по-късно.');
     } finally {
       setIsLoading(false);
     }

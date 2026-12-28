@@ -86,7 +86,7 @@ const formSchema = z
     path: ['isPlayingCoach'],
   })
   .refine((data) => data.password !== import.meta.env.VITE_UNI_PASS, {
-    message: 'Моля, изберете друга парола',
+    message: 'Избери друга парола',
     path: ['password'],
   });
 
@@ -122,7 +122,7 @@ const UserRegistrationForm = ({ email, isUniPassFlow, onBack }: Props) => {
     },
     onError: (error) => {
       console.error('error: ', error);
-      toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+      toast.error('Възникна грешка. Опитай отново по-късно.');
     },
   });
 
@@ -138,7 +138,7 @@ const UserRegistrationForm = ({ email, isUniPassFlow, onBack }: Props) => {
       toast.error(
         error instanceof AuthRequestTimeoutError
           ? error.message
-          : 'Възникна грешка. Моля, опитайте отново по-късно.'
+          : 'Възникна грешка. Опитай отново по-късно.'
       );
     },
   });

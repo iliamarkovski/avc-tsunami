@@ -88,7 +88,7 @@ const LoginForm = () => {
       }
 
       if (!(data instanceof FirebaseError)) {
-        toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+        toast.error('Възникна грешка. Опитай отново по-късно.');
         return;
       }
 
@@ -110,7 +110,7 @@ const LoginForm = () => {
           break;
 
         case 'auth/too-many-requests':
-          toast.error('Твърде много опити за влизане. Моля, опитайте отново по-късно.');
+          toast.error('Твърде много опити за влизане. Опитай отново по-късно.');
           break;
 
         case 'auth/wrong-password':
@@ -121,7 +121,7 @@ const LoginForm = () => {
           break;
 
         default:
-          toast.error('Възникна грешка. Моля, опитайте отново по-късно.');
+          toast.error('Възникна грешка. Опитай отново по-късно.');
           break;
       }
     },

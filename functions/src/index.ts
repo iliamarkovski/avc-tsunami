@@ -115,7 +115,7 @@ const syncUserTopic = async (userId: string, isMember: boolean) => {
 
 export const setPushSubscription = onCall<PushSubscriptionRequest>({ region: FUNCTION_REGION }, async (request) => {
   if (!request.auth) {
-    throw new HttpsError('unauthenticated', 'Трябва да сте влезли в профила си.');
+    throw new HttpsError('unauthenticated', 'Трябва да влезеш в профила си.');
   }
 
   const { token, enabled } = request.data;
@@ -172,7 +172,7 @@ export const setPushSubscription = onCall<PushSubscriptionRequest>({ region: FUN
 
 export const getPushSubscriptionStatus = onCall<{ token?: unknown }>({ region: FUNCTION_REGION }, async (request) => {
   if (!request.auth) {
-    throw new HttpsError('unauthenticated', 'Трябва да сте влезли в профила си.');
+    throw new HttpsError('unauthenticated', 'Трябва да влезеш в профила си.');
   }
 
   const { token } = request.data;

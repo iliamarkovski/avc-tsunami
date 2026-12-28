@@ -74,7 +74,7 @@ const ArchivedEvents = ({ queryKey, halls, teams }: Props) => {
   }
 
   if (isError) {
-    return <p role="alert">Неуспешно зареждане на архива. Затворете го и опитайте отново.</p>;
+    return <p role="alert">Неуспешно зареждане на архива. Затвори го и опитай отново.</p>;
   }
 
   if (events && events.length === 0) {

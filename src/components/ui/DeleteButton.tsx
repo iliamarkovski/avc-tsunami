@@ -24,7 +24,7 @@ const DeleteButton = ({ onClick, isLoading, disabled }: Props) => {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Сигурен ли сте?</AlertDialogTitle>
+          <AlertDialogTitle>Наистина ли искаш да изтриеш?</AlertDialogTitle>
           <AlertDialogDescription>Това действие е необратимо и ще изтрие данните завинаги.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
