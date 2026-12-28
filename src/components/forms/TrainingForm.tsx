@@ -7,14 +7,10 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   DateTimePicker,
   Textarea,
 } from '@/components';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { DEFAULT_HALL_ID } from '@/constants';
 import { useAuth, useData } from '@/contexts';
 import { getDateByTimestamp, getHallLabel } from '@/lib';
@@ -90,22 +86,19 @@ const TrainingForm = ({ id, queryKey, onClose, ...props }: Props) => {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Зала</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Избери зала" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {halls.map((hall) => {
-                    return (
-                      <SelectItem key={hall.id} value={hall.id!}>
-                        {getHallLabel(hall)}
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                value={field.value}
+                onValueChange={field.onChange}
+                options={halls.map((hall) => ({
+                  value: hall.id!,
+                  label: getHallLabel(hall),
+                  searchValue: `${hall.name} ${hall.town ?? ''} ${getHallLabel(hall)} ${hall.id}`,
+                }))}
+                placeholder="Избери зала"
+                searchPlaceholder="Търси зала"
+                emptyText="Залата не е намерена."
+                formControl
+              />
               <FormMessage />
             </FormItem>
           )}
