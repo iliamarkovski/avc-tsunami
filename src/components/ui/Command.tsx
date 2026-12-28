@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { Command as CommandPrimitive } from 'cmdk';
+import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area';
 import { SearchIcon } from 'lucide-react';
 
 import { cn } from '@/lib';
+import { ScrollBar } from './ScrollArea';
 
 const Command = ({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) => (
   <CommandPrimitive
@@ -28,10 +30,12 @@ const CommandInput = ({
 );
 
 const CommandList = ({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.List>) => (
-  <CommandPrimitive.List
-    className={cn('max-h-[300px] overflow-x-hidden overflow-y-auto scroll-py-1', className)}
-    {...props}
-  />
+  <ScrollAreaPrimitive.Root className="relative overflow-hidden">
+    <ScrollAreaPrimitive.Viewport className="max-h-[300px] w-full [&>div]:!block">
+      <CommandPrimitive.List className={cn('scroll-py-1', className)} {...props} />
+    </ScrollAreaPrimitive.Viewport>
+    <ScrollBar />
+  </ScrollAreaPrimitive.Root>
 );
 
 const CommandEmpty = ({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Empty>) => (

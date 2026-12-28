@@ -31,6 +31,7 @@ import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'fire
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { QueryKeys } from '@/types';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 
 const storage = getStorage();
 
@@ -188,20 +189,19 @@ const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Противник</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Избери противник" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {teams.map((team) => (
-                    <SelectItem key={team.id} value={team.id!}>
-                      {team.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                value={field.value}
+                onValueChange={field.onChange}
+                options={teams.map((team) => ({
+                  value: team.id!,
+                  label: team.name,
+                  searchValue: `${team.name} ${team.id}`,
+                }))}
+                placeholder="Избери противник"
+                searchPlaceholder="Търси противник"
+                emptyText="Противникът не е намерен."
+                formControl
+              />
               <FormMessage />
             </FormItem>
           )}

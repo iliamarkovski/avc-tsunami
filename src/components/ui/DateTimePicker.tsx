@@ -9,12 +9,8 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from '@/components';
+import { SearchableSelect } from './SearchableSelect';
 import { cn } from '@/lib';
 import { format } from 'date-fns';
 import { useState } from 'react';
@@ -26,6 +22,12 @@ type Props<T extends FieldValues> = {
 };
 
 const INITIAL_TIME = '00:00';
+const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
+  const hour = Math.floor(i / 4).toString().padStart(2, '0');
+  const minute = ((i % 4) * 15).toString().padStart(2, '0');
+  const time = `${hour}:${minute}`;
+  return { value: time, label: time };
+});
 
 const DateTimePicker = <T extends FieldValues>({ formControl, name }: Props<T>) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -67,33 +69,24 @@ const DateTimePicker = <T extends FieldValues>({ formControl, name }: Props<T>) 
                 </PopoverContent>
               </Popover>
 
-              <Select
+              <SearchableSelect
                 disabled={!field.value}
-                defaultValue={defaultTime}
+                value={defaultTime}
+                selectedLabel={defaultTime}
+                options={TIME_OPTIONS}
+                ariaLabel="Час"
+                className="w-28 shrink-0 px-2"
+                placeholder="Избери час"
+                searchPlaceholder="Търси час"
+                emptyText="Часът не е намерен."
                 onValueChange={(e) => {
                   const date = field.value;
                   const [hours, minutes] = e.split(':');
                   const newDate = new Date(date!.getTime());
                   newDate.setHours(parseInt(hours), parseInt(minutes));
                   field.onChange(newDate);
-                }}>
-                <SelectTrigger className="w-20">
-                  <SelectValue placeholder="Избери час" />
-                </SelectTrigger>
-                <SelectContent>
-                  {Array.from({ length: 96 }).map((_, i) => {
-                    const hour = Math.floor(i / 4)
-                      .toString()
-                      .padStart(2, '0');
-                    const minute = ((i % 4) * 15).toString().padStart(2, '0');
-                    return (
-                      <SelectItem key={i} value={`${hour}:${minute}`}>
-                        {hour}:{minute}
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
+                }}
+              />
             </div>
 
             <FormMessage />

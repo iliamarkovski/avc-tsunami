@@ -128,6 +128,26 @@ test('searchable select uses a modal popover with a searchable scroll list', () 
   assert.equal(focused, true);
 });
 
+test('searchable lists use an overlay scrollbar without changing option width', () => {
+  const ScrollRoot = () => null;
+  const ScrollViewport = () => null;
+  const ScrollBar = () => null;
+  const List = () => null;
+  const command = Object.assign(() => null, { Input: component, List, Empty: component, Group: component, Item: component });
+  const { CommandList } = load('src/components/ui/Command.tsx', {
+    cmdk: { Command: command },
+    '@radix-ui/react-scroll-area': { Root: ScrollRoot, Viewport: ScrollViewport },
+    './ScrollArea': { ScrollBar },
+    '@/lib': { cn: (...args) => args.filter(Boolean).join(' ') },
+  });
+  const nodes = descendants(CommandList({ children: 'options' }));
+  const viewport = nodes.find((node) => node.type === ScrollViewport);
+  const list = nodes.find((node) => node.type === List);
+  assert.ok(viewport.props.className.includes('max-h-[300px]'));
+  assert.equal(list.props.children, 'options');
+  assert.ok(nodes.some((node) => node.type === ScrollBar));
+});
+
 test('hall forms retain and save town IDs while team forms remain unchanged', async () => {
   let defaults;
   let mutation;
@@ -298,6 +318,7 @@ test('training and match hall selectors show towns without changing hall IDs', (
     react: { ...React, useState: (initial) => [initial, () => {}] },
     '@/api': {},
     '@/components': formUi,
+    '@/components/ui/SearchableSelect': { SearchableSelect: component },
     '@/constants': { TEAM_NAME: 'Отбор', DEFAULT_HALL_ID: 'sofia' },
     '@/contexts': { useAuth: () => ({}), useData: () => ({ data: { halls, teams: [] } }) },
     '@/lib': { getDateByTimestamp: (date) => date, getFileNameFromUrl: () => '', getHallLabel },
@@ -318,6 +339,86 @@ test('training and match hall selectors show towns without changing hall IDs', (
       ['byala', 'Зала, Бяла (обл. Варна)'],
     ]);
   }
+});
+
+test('opponent selection searches teams and preserves the selected ID', () => {
+  const FormField = () => null;
+  const SearchableSelect = () => null;
+  const formUi = new Proxy({}, {
+    get: (_target, name) => ({ __esModule: true, FormField })[name] ?? component,
+  });
+  const teams = [
+    { id: 'team-1', name: 'Волей' },
+    { id: 'team-2', name: 'Волей' },
+    { id: 'team-3', name: 'Торнадо' },
+  ];
+  const { MatchForm } = load('src/components/forms/MatchForm.tsx', {
+    react: { ...React, useState: (initial) => [initial, () => {}] },
+    '@/api': {},
+    '@/components': formUi,
+    '@/components/ui/SearchableSelect': { SearchableSelect },
+    '@/constants': { TEAM_NAME: 'Отбор' },
+    '@/contexts': { useAuth: () => ({}), useData: () => ({ data: { halls: [], teams } }) },
+    '@/lib': { getDateByTimestamp: (date) => date, getFileNameFromUrl: () => '' },
+    '@hookform/resolvers/zod': { zodResolver: () => () => {} },
+    '@tanstack/react-query': { useMutation: () => ({}) },
+    'react-hook-form': { useForm: () => ({ control: {}, handleSubmit: (callback) => callback }) },
+    'firebase/storage': { getStorage: () => ({}) },
+  }, { File: class File {} });
+  const form = MatchForm({ queryKey: 'ivl' });
+  const field = descendants(form).find((node) => node.type === FormField && node.props.name === 'opponent');
+  let selected;
+  const rendered = field.props.render({ field: { value: 'team-2', onChange: (value) => { selected = value; } } });
+  const select = descendants(rendered).find((node) => node.type === SearchableSelect);
+  assert.equal(select.props.value, 'team-2');
+  assert.equal(select.props.formControl, true);
+  assert.equal(select.props.searchPlaceholder, 'Търси противник');
+  assert.notEqual(select.props.options[0].searchValue, select.props.options[1].searchValue);
+  select.props.onValueChange('team-3');
+  assert.equal(selected, 'team-3');
+});
+
+test('time selection searches quarter-hour options and preserves the chosen date', () => {
+  const FormField = () => null;
+  const SearchableSelect = () => null;
+  const components = new Proxy({}, {
+    get: (_target, name) => ({ __esModule: true, FormField })[name] ?? component,
+  });
+  const { DateTimePicker } = load('src/components/ui/DateTimePicker.tsx', {
+    react: { ...React, useState: () => [false, () => {}] },
+    '@/components': components,
+    './SearchableSelect': { SearchableSelect },
+    '@/lib': { cn: () => '' },
+  });
+  const formField = descendants(DateTimePicker({ name: 'dateTime', formControl: {} }))
+    .find((node) => node.type === FormField);
+  const render = (value, onChange = () => {}) =>
+    descendants(formField.props.render({ field: { value, onChange } }))
+      .find((node) => node.type === SearchableSelect);
+
+  const empty = render(undefined);
+  assert.equal(empty.props.disabled, true);
+  assert.equal(empty.props.value, '00:00');
+  assert.equal(empty.props.options.length, 96);
+  assert.equal(empty.props.options[0].value, '00:00');
+  assert.equal(empty.props.options[95].value, '23:45');
+  assert.equal(empty.props.searchPlaceholder, 'Търси час');
+
+  const original = new Date(2027, 4, 17, 8, 15, 20, 300);
+  let selected;
+  const select = render(original, (value) => { selected = value; });
+  assert.equal(select.props.disabled, false);
+  assert.equal(select.props.value, '08:15');
+  select.props.onValueChange('19:45');
+  assert.equal(selected.getFullYear(), 2027);
+  assert.equal(selected.getMonth(), 4);
+  assert.equal(selected.getDate(), 17);
+  assert.equal(selected.getHours(), 19);
+  assert.equal(selected.getMinutes(), 45);
+  assert.equal(selected.getSeconds(), 20);
+  assert.equal(selected.getMilliseconds(), 300);
+  assert.equal(original.getHours(), 8);
+  assert.equal(render(new Date(2027, 4, 17, 10, 7)).props.selectedLabel, '10:07');
 });
 
 test('all schedule views pass the hall ID to event cards', () => {
