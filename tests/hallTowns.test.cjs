@@ -8,7 +8,7 @@ const React = require('react');
 const ts = require('typescript');
 
 const root = path.resolve(__dirname, '..');
-const load = (file, mocks = {}) => {
+const load = (file, mocks = {}, globals = {}) => {
   const { outputText } = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), {
     fileName: file,
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 },
@@ -16,6 +16,7 @@ const load = (file, mocks = {}) => {
   const context = {
     exports: {},
     require: (name) => Object.hasOwn(mocks, name) ? mocks[name] : require(name),
+    ...globals,
   };
   vm.runInNewContext(outputText, context);
   return context.exports;
@@ -23,6 +24,7 @@ const load = (file, mocks = {}) => {
 
 const { TOWNS } = load('functions/src/towns.ts');
 const townHelpers = load('functions/src/townLabels.ts', { './towns': { TOWNS } });
+const { getHallLabel } = load('src/lib/towns.ts', { '../../functions/src/townLabels': townHelpers });
 const keys = { HALLS: 'halls', TEAMS: 'teams' };
 const component = () => null;
 const ui = new Proxy({}, { get: (_target, name) => name === '__esModule' ? true : component });
@@ -235,6 +237,87 @@ test('halls table displays towns and preserves them for editing; teams have no t
 
   const teamNodes = descendants(NamesPage({ queryKey: keys.TEAMS }));
   assert.equal(teamNodes.some((node) => node.type === heads && node.props.children === 'Град'), false);
+});
+
+test('event management tables show hall towns and handle halls without towns', () => {
+  const TableCell = () => null;
+  const pageUi = new Proxy({}, {
+    get: (_target, name) => ({ __esModule: true, TableCell, buttonVariants: () => '' })[name] ?? component,
+  });
+  const halls = [
+    { id: 'sofia', name: 'Арена', town: '217' },
+    { id: 'old', name: 'Стара' },
+    { id: 'byala', name: 'Зала', town: '38' },
+  ];
+  const events = ['sofia', 'old', 'byala', 'missing'].map((hall) => ({
+    id: hall, hall, dateTime: new Date(2027, 0, 1), opponent: 'team',
+  }));
+  const mocks = {
+    '@/api': { deleteDocument: async () => {} },
+    '@/components': pageUi,
+    '@/constants': { QUERY_KEYS: { TRAINING: 'training' } },
+    '@/contexts': { useData: () => ({ data: { halls, teams: [] } }) },
+    '@/hooks': { useLiveData: () => ({ data: [...events], loading: false }) },
+    '@/lib': {
+      cn: () => '',
+      getDataById: (items, id) => items.find((item) => item.id === id),
+      getDateByTimestamp: (date) => date,
+      getHallLabel,
+      getNameById: () => 'Отбор',
+      getNextEvent: () => undefined,
+    },
+    '@tanstack/react-query': { useMutation: () => ({}) },
+    'react-router-dom': { Link: component },
+  };
+  const { TrainingPage } = load('src/components/pages/TrainingPage.tsx', mocks);
+  const { MatchesPage } = load('src/components/pages/MatchesPage.tsx', mocks);
+  for (const tree of [
+    TrainingPage({}),
+    MatchesPage({ queryKey: 'ivl' }),
+    MatchesPage({ queryKey: 'volleymania' }),
+  ]) {
+    const values = descendants(tree).filter((node) => node.type === TableCell).map((node) => node.props.children);
+    for (const label of ['Арена, София', 'Стара', 'Зала, Бяла (обл. Варна)', '???']) {
+      assert.ok(values.includes(label), `Missing hall label: ${label}`);
+    }
+  }
+});
+
+test('training and match hall selectors show towns without changing hall IDs', () => {
+  const FormField = () => null;
+  const SelectItem = () => null;
+  const formUi = new Proxy({}, {
+    get: (_target, name) => ({ __esModule: true, FormField, SelectItem })[name] ?? component,
+  });
+  const halls = [
+    { id: 'sofia', name: 'Арена', town: '217' },
+    { id: 'old', name: 'Стара' },
+    { id: 'byala', name: 'Зала', town: '38' },
+  ];
+  const mocks = {
+    react: { ...React, useState: (initial) => [initial, () => {}] },
+    '@/api': {},
+    '@/components': formUi,
+    '@/constants': { TEAM_NAME: 'Отбор', DEFAULT_HALL_ID: 'sofia' },
+    '@/contexts': { useAuth: () => ({}), useData: () => ({ data: { halls, teams: [] } }) },
+    '@/lib': { getDateByTimestamp: (date) => date, getFileNameFromUrl: () => '', getHallLabel },
+    '@hookform/resolvers/zod': { zodResolver: () => () => {} },
+    '@tanstack/react-query': { useMutation: () => ({}) },
+    'react-hook-form': { useForm: () => ({ control: {}, handleSubmit: (callback) => callback }) },
+    'firebase/storage': { getStorage: () => ({}) },
+  };
+  const { TrainingForm } = load('src/components/forms/TrainingForm.tsx', mocks);
+  const { MatchForm } = load('src/components/forms/MatchForm.tsx', mocks, { File: class File {} });
+  for (const form of [TrainingForm({ queryKey: 'training' }), MatchForm({ queryKey: 'ivl' })]) {
+    const field = descendants(form).find((node) => node.type === FormField && node.props.name === 'hall');
+    const selector = field.props.render({ field: { value: 'sofia', onChange: () => {} } });
+    const options = descendants(selector).filter((node) => node.type === SelectItem);
+    assert.deepEqual(options.map((option) => [option.props.value, option.props.children]), [
+      ['sofia', 'Арена, София'],
+      ['old', 'Стара'],
+      ['byala', 'Зала, Бяла (обл. Варна)'],
+    ]);
+  }
 });
 
 test('all schedule views pass the hall ID to event cards', () => {

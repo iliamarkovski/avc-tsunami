@@ -16,7 +16,7 @@ import {
 import { QUERY_KEYS } from '@/constants';
 import { useData } from '@/contexts';
 import { useLiveData } from '@/hooks';
-import { cn, getDateByTimestamp, getNameById, getNextEvent } from '@/lib';
+import { cn, getDataById, getDateByTimestamp, getHallLabel, getNextEvent } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ArrowLeft, Loader2, Volleyball } from 'lucide-react';
@@ -104,7 +104,7 @@ const TrainingPage = ({ parentUrl = '/dashboard', title, addTitle, editTitle }: 
                   <TableCell className="!px-0">{isNextEvent ? <Volleyball /> : null}</TableCell>
                   <TableCell>{format(getDateByTimestamp(item.dateTime), 'dd.MM.yyyy')}</TableCell>
                   <TableCell>{format(getDateByTimestamp(item.dateTime), 'HH:mm')}</TableCell>
-                  <TableCell>{halls ? getNameById(halls, item.hall) : '-'}</TableCell>
+                  <TableCell>{halls ? getHallLabel(getDataById(halls, item.hall)) : '-'}</TableCell>
                   <TableCell className="sticky right-0 !px-0">
                     <EditDialog title={editTitle}>
                       <TrainingForm

@@ -17,7 +17,7 @@ import {
 } from '@/components';
 import { DEFAULT_HALL_ID } from '@/constants';
 import { useAuth, useData } from '@/contexts';
-import { getDateByTimestamp } from '@/lib';
+import { getDateByTimestamp, getHallLabel } from '@/lib';
 import { QueryKeys } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -100,7 +100,7 @@ const TrainingForm = ({ id, queryKey, onClose, ...props }: Props) => {
                   {halls.map((hall) => {
                     return (
                       <SelectItem key={hall.id} value={hall.id!}>
-                        {hall.name}
+                        {getHallLabel(hall)}
                       </SelectItem>
                     );
                   })}

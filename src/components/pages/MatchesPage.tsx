@@ -16,7 +16,7 @@ import {
 } from '@/components';
 import { useData } from '@/contexts';
 import { useLiveData } from '@/hooks';
-import { cn, getDateByTimestamp, getNameById, getNextEvent } from '@/lib';
+import { cn, getDataById, getDateByTimestamp, getHallLabel, getNameById, getNextEvent } from '@/lib';
 import { QueryKeys } from '@/types';
 import { useMutation } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -116,7 +116,7 @@ const MatchesPage = ({ queryKey, parentUrl = '/dashboard', title, addTitle, edit
                       gamesGuest={item.gamesGuest}
                     />
                   </TableCell>
-                  <TableCell>{halls ? getNameById(halls, item.hall) : '???'}</TableCell>
+                  <TableCell>{halls ? getHallLabel(getDataById(halls, item.hall)) : '???'}</TableCell>
                   <TableCell className="text-center">{item.recordingLink ? 'Да' : 'Не'}</TableCell>
                   <TableCell className="text-center">{item.statisticsDocUrl ? 'Да' : 'Не'}</TableCell>
                   <TableCell className="sticky right-0 !px-0">

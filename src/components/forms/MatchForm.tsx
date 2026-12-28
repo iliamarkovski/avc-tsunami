@@ -21,7 +21,7 @@ import {
 } from '@/components';
 import { TEAM_NAME } from '@/constants';
 import { useAuth, useData } from '@/contexts';
-import { getDateByTimestamp, getFileNameFromUrl } from '@/lib';
+import { getDateByTimestamp, getFileNameFromUrl, getHallLabel } from '@/lib';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { FileText, Loader2, Trash2 } from 'lucide-react';
@@ -172,7 +172,7 @@ const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
                 <SelectContent>
                   {halls.map((hall) => (
                     <SelectItem key={hall.id} value={hall.id!}>
-                      {hall.name}
+                      {getHallLabel(hall)}
                     </SelectItem>
                   ))}
                 </SelectContent>
