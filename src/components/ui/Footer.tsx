@@ -1,4 +1,5 @@
 import { buttonVariants } from '@/components';
+import { Logo } from '@/components/ui/Logo';
 import { LATEST_VERSION } from '@/constants';
 import { cn } from '@/lib';
 import { Instagram, Youtube } from 'lucide-react';
@@ -9,7 +10,10 @@ const Footer = () => {
       <div className="wrapper">
         <div className="flex flex-col items-center gap-4">
           <div className="flex w-full flex-col items-center justify-center gap-4 sm:flex-row sm:justify-between">
-            <p className="text-sm">AVC Tsunami &copy; {new Date().getFullYear()}</p>
+            <div className="flex items-center gap-2 text-black">
+              <Logo className="h-6 w-6" />
+              <p className="text-sm text-foreground">AVC Tsunami &copy; {new Date().getFullYear()}</p>
+            </div>
             <div className="flex items-center justify-center gap-4">
               <a
                 href="https://www.instagram.com/avc.tsunami/"
