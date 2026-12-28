@@ -9,7 +9,7 @@ const Footer = () => {
       <div className="wrapper">
         <div className="flex flex-col items-center gap-4">
           <div className="flex w-full flex-col items-center justify-center gap-4 sm:flex-row sm:justify-between">
-            <p className="text-sm">АВК Цунами &copy; {new Date().getFullYear()}</p>
+            <p className="text-sm">AVC Tsunami &copy; {new Date().getFullYear()}</p>
             <div className="flex items-center justify-center gap-4">
               <a
                 href="https://www.instagram.com/avc.tsunami/"
