@@ -29,7 +29,7 @@ const PushNotificationsBanner = () => {
         <div>
           <p className="font-semibold">Известията са изключени</p>
           <p className="text-sm text-muted-foreground">
-            Включете ги, за да получавате известия за тренировки и мачове.
+            Включи ги, за да получаваш известия за тренировки и мачове.
           </p>
         </div>
       </div>

@@ -62,7 +62,7 @@ export const usePushNotifications = () => {
     mutationKey: queryKey,
     onMutate: () => queryClient.cancelQueries({ queryKey }),
     mutationFn: async (enabled: boolean) => {
-      if (!userId) throw new Error('Влезте в профила си, за да промените известията.');
+      if (!userId) throw new Error('Влез в профила си, за да промениш известията.');
 
       if (enabled) {
         await enablePushNotifications();

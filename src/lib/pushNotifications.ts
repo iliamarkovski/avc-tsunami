@@ -140,7 +140,7 @@ export const requestPushNotificationPermission = async () => {
   if (permission !== 'granted') {
     throw new Error(
       permission === 'denied'
-        ? 'Разрешете известията от настройките на браузъра или устройството.'
+        ? 'Разреши известията от настройките на браузъра или устройството.'
         : 'Разрешението за известия не е дадено.'
     );
   }
@@ -157,7 +157,7 @@ export const enablePushNotifications = async () => {
 
 export const disablePushNotifications = async () => {
   if (!('Notification' in window) || Notification.permission !== 'granted') {
-    throw new Error('Разрешете известията в настройките на браузъра, за да изключите абонамента.');
+    throw new Error('Разреши известията в настройките на браузъра, за да изключиш абонамента.');
   }
 
   const { messaging, token } = await getCurrentPushToken();

@@ -93,7 +93,7 @@ const TrainingForm = ({ id, queryKey, onClose, ...props }: Props) => {
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Изберете зала" />
+                    <SelectValue placeholder="Избери зала" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>

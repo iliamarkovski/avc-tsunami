@@ -238,7 +238,7 @@ const UserRegistrationForm = ({ email, isUniPassFlow, onBack }: Props) => {
                     value={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Изберете позиция" />
+                        <SelectValue placeholder="Избери позиция" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>

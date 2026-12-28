@@ -166,7 +166,7 @@ const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Изберете зала" />
+                    <SelectValue placeholder="Избери зала" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -191,7 +191,7 @@ const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Изберете противник" />
+                    <SelectValue placeholder="Избери противник" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -283,7 +283,7 @@ const MatchForm = ({ id, queryKey, onClose, ...props }: Props) => {
                       name="statisticsDocUrl"
                       render={({ field }) => (
                         <FormControl>
-                          <Input placeholder="Въведете линк към PDF" {...field} />
+                          <Input placeholder="Въведи линк към PDF" {...field} />
                         </FormControl>
                       )}
                     />

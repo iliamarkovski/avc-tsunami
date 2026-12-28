@@ -47,7 +47,7 @@ const DateTimePicker = <T extends FieldValues>({ formControl, name }: Props<T>) 
                     <Button
                       variant={'outline'}
                       className={cn('w-full justify-start px-3 font-normal', !field.value && 'text-muted-foreground')}>
-                      {field.value ? `${format(field.value, 'dd.MM.yyyy')}` : <span>Изберете първо дата</span>}
+                      {field.value ? `${format(field.value, 'dd.MM.yyyy')}` : <span>Избери първо дата</span>}
                     </Button>
                   </FormControl>
                 </PopoverTrigger>
@@ -78,7 +78,7 @@ const DateTimePicker = <T extends FieldValues>({ formControl, name }: Props<T>) 
                   field.onChange(newDate);
                 }}>
                 <SelectTrigger className="w-20">
-                  <SelectValue placeholder="Изберете час" />
+                  <SelectValue placeholder="Избери час" />
                 </SelectTrigger>
                 <SelectContent>
                   {Array.from({ length: 96 }).map((_, i) => {

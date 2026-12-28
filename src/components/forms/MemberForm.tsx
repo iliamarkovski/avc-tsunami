@@ -101,7 +101,7 @@ const MemberForm = ({ id, queryKey, onClose, ...props }: Props) => {
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Изберете позиция" />
+                    <SelectValue placeholder="Избери позиция" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
