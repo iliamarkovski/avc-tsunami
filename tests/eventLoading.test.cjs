@@ -30,8 +30,8 @@ const load = (file, mocks, globals = {}) => {
   return context.exports;
 };
 
-test('authenticated routes load upcoming events with server-side filters for the app badge', () => {
-  for (const pathname of ['/', '/profile']) {
+test('authenticated routes retain route-specific data and load upcoming events with server-side filters', () => {
+  for (const pathname of ['/', '/dashboard/teams']) {
     const calls = [];
     const { DataProvider } = load('src/contexts/DataProvider.tsx', {
       react: { ...React, useMemo: (factory) => factory(), useEffect() {} },
@@ -56,6 +56,12 @@ test('authenticated routes load upcoming events with server-side filters for the
       'react-router-dom': { useLocation: () => ({ pathname }) },
     });
     DataProvider({ children: null });
+    const routeData = calls.filter((call) => ['teams', 'halls'].includes(call.collection));
+    for (const call of routeData) {
+      assert.equal(call.retainDataWhenDisabled, true);
+      assert.equal(call.cacheScope, 'user');
+    }
+
     const events = calls.filter((call) => ['training', 'ivl', 'volleymania'].includes(call.collection));
     assert.equal(events.length, 3);
     for (const call of events) {

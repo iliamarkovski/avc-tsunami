@@ -109,13 +109,15 @@ const DataProvider = ({ children }: { children: ReactNode }) => {
     QUERY_KEYS.TEAMS,
     undefined,
     undefined,
-    isAuthenticated && needsTeams
+    isAuthenticated && needsTeams,
+    { retainDataWhenDisabled: isAuthenticated, cacheScope: user?.id }
   );
   const { data: halls, loading: hallsLoading } = useLiveData<Names[]>(
     QUERY_KEYS.HALLS,
     undefined,
     undefined,
-    isAuthenticated && needsHalls
+    isAuthenticated && needsHalls,
+    { retainDataWhenDisabled: isAuthenticated, cacheScope: user?.id }
   );
   const { data: members, loading: membersLoading } = useLiveData<Members[]>(
     QUERY_KEYS.MEMBERS,
