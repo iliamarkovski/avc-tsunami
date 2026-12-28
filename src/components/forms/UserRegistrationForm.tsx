@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -184,30 +185,25 @@ const UserRegistrationForm = ({ email, isUniPassFlow, onBack }: Props) => {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Име</FormLabel>
-              <FormControl>
-                <Select
-                  onValueChange={(value) => {
-                    field.onChange(value);
-                    if (value !== OTHER_VALUE) {
-                      form.setValue('selectedRole', undefined);
-                      form.setValue('isPlayingCoach', false);
-                    }
-                  }}
-                  value={field.value}
-                  name={field.name}>
-                  <SelectTrigger id="member">
-                    <SelectValue placeholder="Избери име" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sortedMembers.map((member) => (
-                      <SelectItem key={member.id} value={member.id!}>
-                        {member.names}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value={OTHER_VALUE}>Друг</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormControl>
+              <SearchableSelect
+                value={field.value}
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  if (value !== OTHER_VALUE) {
+                    form.setValue('selectedRole', undefined);
+                    form.setValue('isPlayingCoach', false);
+                  }
+                }}
+                options={[
+                  ...sortedMembers.map((member) => ({ value: member.id!, label: member.names })),
+                  { value: OTHER_VALUE, label: 'Друг' },
+                ]}
+                placeholder="Избери име"
+                searchPlaceholder="Търси име"
+                emptyText="Не е намерено име."
+                ariaLabel="Име"
+                formControl
+              />
               <FormMessage />
             </FormItem>
           )}

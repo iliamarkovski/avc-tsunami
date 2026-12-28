@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { OTHER_VALUE, SUPER_ADMIN_ID } from '@/constants';
 import { useData } from '@/contexts';
 import { getRoleFormValues, getRoleLabel, isPlayerRole } from '@/lib';
@@ -165,29 +166,24 @@ const UserEditForm = ({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Име</FormLabel>
-              <FormControl>
-                <Select
-                  onValueChange={(value) => {
-                    field.onChange(value);
-                    form.setValue('names', '');
-                    form.setValue('role', undefined);
-                    form.setValue('isPlayingCoach', false);
-                  }}
-                  value={field.value}
-                  name={field.name}>
-                  <SelectTrigger id="member">
-                    <SelectValue placeholder="Избери име" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sortedMembers.map((member) => (
-                      <SelectItem key={member.id} value={member.id!}>
-                        {member.names}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value={OTHER_VALUE}>Друг</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormControl>
+              <SearchableSelect
+                value={field.value}
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  form.setValue('names', '');
+                  form.setValue('role', undefined);
+                  form.setValue('isPlayingCoach', false);
+                }}
+                options={[
+                  ...sortedMembers.map((member) => ({ value: member.id!, label: member.names })),
+                  { value: OTHER_VALUE, label: 'Друг' },
+                ]}
+                placeholder="Избери име"
+                searchPlaceholder="Търси име"
+                emptyText="Не е намерено име."
+                ariaLabel="Име"
+                formControl
+              />
               <FormMessage />
             </FormItem>
           )}
