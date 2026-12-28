@@ -1,5 +1,7 @@
 import { addDocument, updateDocument } from '@/api';
 import { Button, Form, FormControl, FormField, FormItem, FormLabel, FormMessage, Input } from '@/components';
+import { TownSelect } from '@/components/ui/TownSelect';
+import { QUERY_KEYS } from '@/constants';
 import { QueryKeys } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -11,6 +13,7 @@ import { z } from 'zod';
 const formNames = z.object({
   name: z.string().min(1, { message: 'Задължително поле' }),
   id: z.string().optional(),
+  town: z.string().optional(),
 });
 
 export type Names = z.infer<typeof formNames>;
@@ -29,6 +32,7 @@ const NameForm = ({ id, queryKey, onClose, editMessage, addMessage, ...props }: 
     resolver: zodResolver(formNames),
     defaultValues: {
       name: props.name ?? '',
+      ...(queryKey === QUERY_KEYS.HALLS ? { town: props.town ?? '' } : {}),
     },
   });
 
@@ -70,6 +74,20 @@ const NameForm = ({ id, queryKey, onClose, editMessage, addMessage, ...props }: 
             </FormItem>
           )}
         />
+
+        {queryKey === QUERY_KEYS.HALLS ? (
+          <FormField
+            control={form.control}
+            name="town"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Град</FormLabel>
+                <TownSelect value={field.value} onValueChange={field.onChange} />
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        ) : null}
 
         <div className="!mt-8 grid grid-cols-2 gap-4">
           <Button type="button" variant="outline" onClick={onClose}>

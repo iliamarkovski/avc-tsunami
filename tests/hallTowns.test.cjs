@@ -1,0 +1,141 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const vm = require('node:vm');
+const React = require('react');
+const ts = require('typescript');
+
+const root = path.resolve(__dirname, '..');
+const load = (file, mocks = {}) => {
+  const { outputText } = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), {
+    fileName: file,
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 },
+  });
+  const context = {
+    exports: {},
+    require: (name) => Object.hasOwn(mocks, name) ? mocks[name] : require(name),
+  };
+  vm.runInNewContext(outputText, context);
+  return context.exports;
+};
+
+const { TOWNS } = load('src/constants/towns.ts');
+const townHelpers = load('src/lib/towns.ts', { '@/constants': { TOWNS } });
+const keys = { HALLS: 'halls', TEAMS: 'teams' };
+const component = () => null;
+const ui = new Proxy({}, { get: (_target, name) => name === '__esModule' ? true : component });
+
+const descendants = (element) => {
+  if (!React.isValidElement(element)) return [];
+  return [element, ...React.Children.toArray(element.props.children).flatMap(descendants)];
+};
+
+
+test('town selection distinguishes identically named towns and stores their IDs', () => {
+  const command = Object.assign(() => null, {
+    Input: () => null,
+    List: () => null,
+    Empty: () => null,
+    Item: () => null,
+  });
+  const { TownSelect } = load('src/components/ui/TownSelect.tsx', {
+    react: { ...React, useState: () => [false, () => {}] },
+    cmdk: { Command: command },
+    '@/components': ui,
+    '@/constants': { TOWNS },
+    '@/lib': { cn: (...args) => args.filter(Boolean).join(' ') },
+    '@/lib/towns': townHelpers,
+  });
+  let selected;
+  const tree = TownSelect({ onValueChange: (value) => { selected = value; } });
+  const byala = descendants(tree).filter((node) => node.type === command.Item && node.props.children[0].startsWith('Бяла ('));
+  assert.equal(byala.length, 2);
+  assert.notEqual(byala[0].props.value, byala[1].props.value);
+  byala[0].props.onSelect();
+  assert.equal(townHelpers.getTownLabel(selected), byala[0].props.children[0]);
+  byala[1].props.onSelect();
+  assert.equal(townHelpers.getTownLabel(selected), byala[1].props.children[0]);
+});
+
+test('hall forms retain and save town IDs while team forms remain unchanged', async () => {
+  let defaults;
+  let mutation;
+  const writes = [];
+  const { NameForm } = load('src/components/forms/NameForm.tsx', {
+    '@/api': {
+      addDocument: async (...args) => { writes.push(args); },
+      updateDocument: async (...args) => { writes.push(args); },
+    },
+    '@/components': ui,
+    '@/components/ui/TownSelect': { TownSelect: component },
+    '@/constants': { QUERY_KEYS: keys },
+    '@hookform/resolvers/zod': { zodResolver: () => () => {} },
+    '@tanstack/react-query': { useMutation: (options) => { mutation = options.mutationFn; return { mutate: mutation }; } },
+    'react-hook-form': {
+      useForm: (options) => {
+        defaults = options.defaultValues;
+        return { control: {}, handleSubmit: (callback) => callback };
+      },
+    },
+  });
+
+  const hall = NameForm({ queryKey: keys.HALLS, id: 'hall-1', name: 'Зала', town: '217' });
+  assert.equal(defaults.town, '217');
+  await descendants(hall).find((node) => node.type === 'form').props.onSubmit({ name: 'Зала', town: '217' });
+  assert.equal(writes[0][0], 'halls');
+  assert.equal(writes[0][1], 'hall-1');
+  assert.equal(writes[0][2].town, '217');
+
+  const newHall = NameForm({ queryKey: keys.HALLS });
+  assert.equal(defaults.town, '');
+  await descendants(newHall).find((node) => node.type === 'form').props.onSubmit({ name: 'Нова', town: '176' });
+  assert.equal(writes[1][0], 'halls');
+  assert.equal(writes[1][1].town, '176');
+
+  NameForm({ queryKey: keys.TEAMS, name: 'Отбор' });
+  assert.equal(Object.hasOwn(defaults, 'town'), false);
+  assert.equal(townHelpers.getTownLabel(), '-');
+});
+
+
+test('halls table displays towns and preserves them for editing; teams have no town column', () => {
+  const cells = () => null;
+  const heads = () => null;
+  const nameForm = () => null;
+  const pageUi = new Proxy({}, {
+    get: (_target, name) => ({
+      __esModule: true,
+      TableCell: cells,
+      TableHead: heads,
+      NameForm: nameForm,
+      buttonVariants: () => '',
+    })[name] ?? component,
+  });
+  const { NamesPage } = load('src/components/pages/NamesPage.tsx', {
+    '@/api': { deleteDocument: async () => {} },
+    '@/components': pageUi,
+    '@/constants': { QUERY_KEYS: keys },
+    '@/contexts': {
+      useData: () => ({
+        data: {
+          halls: [{ id: '1', name: 'Зала', town: '217' }, { id: '2', name: 'Стара' }],
+          teams: [{ id: '3', name: 'Отбор' }],
+        },
+      }),
+    },
+    '@/lib': { cn: () => '' },
+    '@/lib/towns': townHelpers,
+    '@tanstack/react-query': { useMutation: () => ({}) },
+    'react-router-dom': { Link: component },
+  });
+  const hallNodes = descendants(NamesPage({ queryKey: keys.HALLS }));
+  const values = hallNodes.filter((node) => node.type === cells).map((node) => node.props.children);
+  assert.ok(values.includes('София'));
+  assert.ok(values.includes('-'));
+  assert.equal(hallNodes.find((node) => node.type === nameForm && node.props.id === '1').props.town, '217');
+  assert.ok(hallNodes.some((node) => node.type === heads && node.props.children === 'Град'));
+
+  const teamNodes = descendants(NamesPage({ queryKey: keys.TEAMS }));
+  assert.equal(teamNodes.some((node) => node.type === heads && node.props.children === 'Град'), false);
+});

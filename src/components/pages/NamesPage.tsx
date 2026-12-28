@@ -16,6 +16,7 @@ import {
 import { DEFAULT_HALL_ID, QUERY_KEYS } from '@/constants';
 import { useData } from '@/contexts';
 import { cn } from '@/lib';
+import { getTownLabel } from '@/lib/towns';
 import { QueryKeys } from '@/types';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
@@ -86,6 +87,7 @@ const NamesPage = ({
           <TableHeader>
             <TableRow>
               <TableHead>Име</TableHead>
+              {queryKey === QUERY_KEYS.HALLS ? <TableHead>Град</TableHead> : null}
               {isSuperAdmin ? <TableHead>ID</TableHead> : null}
               <TableHead className="!px-0"></TableHead>
               <TableHead className="!px-0"></TableHead>
@@ -95,11 +97,20 @@ const NamesPage = ({
             {names.map((item) => {
               return (
                 <TableRow key={item.id}>
-                  <TableCell className="w-full">{item.name}</TableCell>
+                  <TableCell>{item.name}</TableCell>
+                  {queryKey === QUERY_KEYS.HALLS ? (
+                    <TableCell className="w-full">{getTownLabel(item.town)}</TableCell>
+                  ) : null}
                   {isSuperAdmin ? <TableCell>{item.id}</TableCell> : null}
                   <TableCell className="sticky right-0 !px-0">
                     <EditDialog title={editTitle}>
-                      <NameForm queryKey={queryKey} name={item.name} id={item.id} editMessage={editMessage} />
+                      <NameForm
+                        queryKey={queryKey}
+                        name={item.name}
+                        town={item.town}
+                        id={item.id}
+                        editMessage={editMessage}
+                      />
                     </EditDialog>
                   </TableCell>
                   <TableCell className="!px-0">
