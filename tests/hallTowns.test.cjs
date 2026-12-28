@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createRequire } = require('node:module');
 const { test } = require('node:test');
 const vm = require('node:vm');
 const React = require('react');
@@ -31,6 +32,14 @@ const descendants = (element) => {
   return [element, ...React.Children.toArray(element.props.children).flatMap(descendants)];
 };
 
+test('dialog and town popover share Radix focus and dismissal layers', () => {
+  const dialog = createRequire(require.resolve('@radix-ui/react-dialog'));
+  const popover = createRequire(require.resolve('@radix-ui/react-popover'));
+  for (const dependency of ['@radix-ui/react-focus-scope', '@radix-ui/react-dismissable-layer']) {
+    assert.equal(dialog.resolve(dependency), popover.resolve(dependency));
+  }
+});
+
 test('Sofia is first and the other towns are in Bulgarian alphabetical order', () => {
   assert.equal(TOWNS[0].name, 'София');
   for (let i = 2; i < TOWNS.length; i++) {
@@ -39,29 +48,82 @@ test('Sofia is first and the other towns are in Bulgarian alphabetical order', (
 });
 
 test('town selection distinguishes identically named towns and stores their IDs', () => {
-  const command = Object.assign(() => null, {
-    Input: () => null,
-    List: () => null,
-    Empty: () => null,
-    Item: () => null,
-  });
+  let selectProps;
+  const SearchableSelect = (props) => {
+    selectProps = props;
+    return null;
+  };
   const { TownSelect } = load('src/components/ui/TownSelect.tsx', {
-    react: { ...React, useState: () => [false, () => {}] },
-    cmdk: { Command: command },
-    '@/components': ui,
+    './SearchableSelect': { SearchableSelect },
     '@/constants': { TOWNS },
-    '@/lib': { cn: (...args) => args.filter(Boolean).join(' ') },
-    '@/lib/towns': townHelpers,
+    '@/lib': { getTownLabel: townHelpers.getTownLabel },
   });
   let selected;
-  const tree = TownSelect({ onValueChange: (value) => { selected = value; } });
-  const byala = descendants(tree).filter((node) => node.type === command.Item && node.props.children[0].startsWith('Бяла ('));
+  const tree = TownSelect({ fieldValue: '38', onSelect: (value) => { selected = value; } });
+  selectProps = descendants(tree).find((node) => node.type === SearchableSelect)?.props;
+  const byala = selectProps.options.filter((option) => option.label === 'Бяла');
   assert.equal(byala.length, 2);
-  assert.notEqual(byala[0].props.value, byala[1].props.value);
-  byala[0].props.onSelect();
-  assert.equal(townHelpers.getTownLabel(selected), byala[0].props.children[0]);
-  byala[1].props.onSelect();
-  assert.equal(townHelpers.getTownLabel(selected), byala[1].props.children[0]);
+  assert.notEqual(byala[0].value, byala[1].value);
+  assert.equal(selectProps.value, '38');
+  assert.equal(selectProps.selectedLabel, 'Бяла (обл. Варна)');
+  assert.equal(selectProps.placeholder, 'Избери град');
+  assert.equal(selectProps.formControl, true);
+  selectProps.onValueChange(byala[0].value);
+  assert.equal(selected, byala[0].value);
+});
+
+test('searchable select uses a modal popover with a searchable scroll list', () => {
+  let isMobile = false;
+  let focused = false;
+  const primitives = Object.fromEntries(
+    ['Button', 'Command', 'CommandEmpty', 'CommandGroup', 'CommandInput', 'CommandItem', 'CommandList',
+      'FormControl', 'Popover', 'PopoverContent', 'PopoverTrigger'].map((name) => [name, () => null])
+  );
+  const { SearchableSelect } = load('src/components/ui/SearchableSelect.tsx', {
+    react: {
+      ...React,
+      useMemo: (factory) => factory(),
+      useRef: () => ({ current: { focus: () => { focused = true; } } }),
+      useState: () => [false, () => {}],
+    },
+    '@/lib': { cn: (...args) => args.filter(Boolean).join(' ') },
+    '@/hooks': { useIsMobile: () => isMobile },
+    './Button': { Button: primitives.Button },
+    './Command': {
+      Command: primitives.Command,
+      CommandEmpty: primitives.CommandEmpty,
+      CommandGroup: primitives.CommandGroup,
+      CommandInput: primitives.CommandInput,
+      CommandItem: primitives.CommandItem,
+      CommandList: primitives.CommandList,
+    },
+    './Form': { FormControl: primitives.FormControl },
+    './Popover': {
+      Popover: primitives.Popover,
+      PopoverContent: primitives.PopoverContent,
+      PopoverTrigger: primitives.PopoverTrigger,
+    },
+  });
+  const options = TOWNS.map((town) => ({ value: String(town.id), label: town.name }));
+  const tree = SearchableSelect({ options, onValueChange() {} });
+  const nodes = descendants(tree);
+  const popover = nodes.find((node) => node.type === primitives.Popover);
+  const content = nodes.find((node) => node.type === primitives.PopoverContent);
+  const input = nodes.find((node) => node.type === primitives.CommandInput);
+  const list = nodes.find((node) => node.type === primitives.CommandList);
+  assert.equal(popover.props.modal, true);
+  assert.equal(typeof content.props.onOpenAutoFocus, 'function');
+  assert.equal(input.props.placeholder, 'Търси');
+  assert.ok(list);
+  assert.equal(nodes.filter((node) => node.type === primitives.CommandItem).length, TOWNS.length);
+
+  isMobile = true;
+  let prevented = false;
+  const mobileContent = descendants(SearchableSelect({ options, onValueChange() {} }))
+    .find((node) => node.type === primitives.PopoverContent);
+  mobileContent.props.onOpenAutoFocus({ preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(focused, true);
 });
 
 test('hall forms retain and save town IDs while team forms remain unchanged', async () => {

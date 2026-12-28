@@ -87,7 +87,7 @@ const NameForm = ({ id, queryKey, onClose, editMessage, addMessage, ...props }: 
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Град</FormLabel>
-                <TownSelect value={field.value} onValueChange={field.onChange} />
+                <TownSelect fieldValue={field.value} onSelect={field.onChange} />
                 <FormMessage />
               </FormItem>
             )}
