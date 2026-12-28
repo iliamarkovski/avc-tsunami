@@ -19,7 +19,7 @@ import { useLiveData } from '@/hooks';
 import { cn, getDataById, getDateByTimestamp, getHallLabel, getNextEvent } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { ArrowLeft, Loader2, Volleyball } from 'lucide-react';
+import { ArrowLeft, Volleyball } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -64,7 +64,7 @@ const TrainingPage = ({ parentUrl = '/dashboard', title, addTitle, editTitle }: 
   };
 
   if (trainingLoading) {
-    return <Loader2 className="animate-spin" />;
+    return <Volleyball className="animate-spin" />;
   }
 
   return (

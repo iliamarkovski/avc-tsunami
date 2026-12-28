@@ -20,7 +20,7 @@ import { cn, getDataById, getDateByTimestamp, getHallLabel, getNameById, getNext
 import { QueryKeys } from '@/types';
 import { useMutation } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { ArrowLeft, Loader2, Volleyball } from 'lucide-react';
+import { ArrowLeft, Volleyball } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -65,7 +65,7 @@ const MatchesPage = ({ queryKey, parentUrl = '/dashboard', title, addTitle, edit
   };
 
   if (matchesLoading) {
-    return <Loader2 className="animate-spin" />;
+    return <Volleyball className="animate-spin" />;
   }
 
   return (

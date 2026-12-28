@@ -1,9 +1,9 @@
-import { Loader2 } from 'lucide-react';
+import { Volleyball } from 'lucide-react';
 
 const PageLoader = () => {
   return (
     <div className="flex h-svh w-full items-center justify-center">
-      <Loader2 className="animate-spin" />
+      <Volleyball className="animate-spin" />
     </div>
   );
 };
