@@ -5,21 +5,6 @@ export const TOWNS = [
     region: 'София град',
   },
   {
-    id: 176,
-    name: 'Пловдив',
-    region: 'Пловдив',
-  },
-  {
-    id: 42,
-    name: 'Варна',
-    region: 'Варна',
-  },
-  {
-    id: 35,
-    name: 'Бургас',
-    region: 'Бургас',
-  },
-  {
     id: 1,
     name: 'Айтос',
     region: 'Бургас',
@@ -190,6 +175,11 @@ export const TOWNS = [
     region: 'Монтана',
   },
   {
+    id: 35,
+    name: 'Бургас',
+    region: 'Бургас',
+  },
+  {
     id: 36,
     name: 'Бухово',
     region: 'София град',
@@ -218,6 +208,11 @@ export const TOWNS = [
     id: 41,
     name: 'Бяла Черква',
     region: 'Велико Търново',
+  },
+  {
+    id: 42,
+    name: 'Варна',
+    region: 'Варна',
   },
   {
     id: 43,
@@ -883,6 +878,11 @@ export const TOWNS = [
     id: 175,
     name: 'Плиска',
     region: 'Шумен',
+  },
+  {
+    id: 176,
+    name: 'Пловдив',
+    region: 'Пловдив',
   },
   {
     id: 177,

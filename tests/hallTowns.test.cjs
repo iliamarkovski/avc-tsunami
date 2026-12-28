@@ -31,6 +31,12 @@ const descendants = (element) => {
   return [element, ...React.Children.toArray(element.props.children).flatMap(descendants)];
 };
 
+test('Sofia is first and the other towns are in Bulgarian alphabetical order', () => {
+  assert.equal(TOWNS[0].name, 'София');
+  for (let i = 2; i < TOWNS.length; i++) {
+    assert.ok(TOWNS[i - 1].name.localeCompare(TOWNS[i].name, 'bg') <= 0);
+  }
+});
 
 test('town selection distinguishes identically named towns and stores their IDs', () => {
   const command = Object.assign(() => null, {
