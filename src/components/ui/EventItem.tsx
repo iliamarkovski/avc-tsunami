@@ -7,10 +7,12 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
   EventResponse,
   Matches,
   Training,
@@ -19,7 +21,7 @@ import { useData } from '@/contexts';
 import { useUsersByResponse } from '@/hooks';
 import { cn, getDataById, isCoachRole, wrapUrlsInLinks } from '@/lib';
 import { useMutation } from '@tanstack/react-query';
-import { ReactNode, useEffect, useMemo, useRef } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { google, ics, CalendarEvent } from 'calendar-link';
 import { format, subMinutes } from 'date-fns';
@@ -110,6 +112,7 @@ const EventItem = ({
   const navigate = useNavigate();
   const { hash, key } = location;
   const cardRef = useRef<HTMLDivElement>(null);
+  const [isCalendarDialogOpen, setIsCalendarDialogOpen] = useState(false);
   const htmlId = `event-${queryKey}-${eventId}`;
   const isTargeted = hash === `#${encodeURIComponent(htmlId)}`;
 
@@ -170,6 +173,22 @@ const EventItem = ({
     typeof navigator !== 'undefined' &&
     (/iPad|iPhone|iPod/i.test(navigator.userAgent) ||
       (navigator.platform.startsWith('Mac') && navigator.maxTouchPoints > 1));
+
+  useEffect(() => {
+    if (!isAppleDevice || !isFuture) return;
+
+    const closeDialog = () => setIsCalendarDialogOpen(false);
+    const handleVisibilityChange = () => {
+      if (document.hidden) closeDialog();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', closeDialog);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', closeDialog);
+    };
+  }, [isAppleDevice, isFuture]);
 
   const calendarEvent = getEventInfo({
     title: calendarTitle,
@@ -311,32 +330,46 @@ const EventItem = ({
 
             {isFuture ? (
               isAppleDevice ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
+                <Dialog open={isCalendarDialogOpen} onOpenChange={setIsCalendarDialogOpen}>
+                  <DialogTrigger asChild>
                     <button type="button" className={cn(buttonVariants(), 'mt-5')}>
                       <CalendarPlus /> Добави в календар
                     </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="center" className="w-48">
-                    <DropdownMenuItem asChild>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Добави в календар</DialogTitle>
+                      <DialogDescription>Избери календар, в който да добавиш събитието.</DialogDescription>
+                    </DialogHeader>
+                    <div className="grid grid-cols-2 gap-3">
                       <a
                         href={google(calendarEvent)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}>
+                        onClick={() => setIsCalendarDialogOpen(false)}
+                        className={cn(
+                          buttonVariants(),
+                          'h-auto min-w-0 flex-col whitespace-normal bg-blue-600 px-2 py-3 text-center text-xs text-white shadow-sm hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 min-[380px]:text-sm'
+                        )}>
+                        <img src="/icons/google-calendar.svg" alt="" className="size-5 object-contain" />
                         Google календар
                       </a>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
                       <button
                         type="button"
-                        onClick={handleAppleCalendarClick}
-                        className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}>
+                        onClick={() => {
+                          setIsCalendarDialogOpen(false);
+                          handleAppleCalendarClick();
+                        }}
+                        className={cn(
+                          buttonVariants(),
+                          'h-auto min-w-0 flex-col whitespace-normal bg-slate-800 px-2 py-3 text-center text-xs text-white shadow-sm hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 min-[380px]:text-sm'
+                        )}>
+                        <img src="/icons/apple-logo.svg" alt="" className="size-5 object-contain invert" />
                         Apple календар
                       </button>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    </div>
+                  </DialogContent>
+                </Dialog>
               ) : (
                 <a
                   className={cn(buttonVariants(), 'mt-5')}

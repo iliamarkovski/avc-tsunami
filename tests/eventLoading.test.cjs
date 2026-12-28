@@ -332,6 +332,7 @@ test('upcoming events allow voting even when they are not the current event', ()
       useEffect: () => {},
       useMemo: (factory) => factory(),
       useRef: () => ({ current: null }),
+      useState: (initial) => [initial, () => {}],
     },
     '@/components': components,
     '@/contexts': {
@@ -373,6 +374,100 @@ test('upcoming events allow voting even when they are not the current event', ()
   assert.equal(containsResponse(tree), true);
 });
 
+test('the calendar dialog closes after either choice or when the app is hidden', () => {
+  const Dialog = () => null;
+  const listeners = new Map();
+  let downloaded = false;
+  let revoked = false;
+  const document = {
+    hidden: false,
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    removeEventListener: (name) => listeners.delete(name),
+    createElement: () => ({ click: () => { downloaded = true; }, remove() {} }),
+    body: { append() {} },
+  };
+  const window = {
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    removeEventListener: (name) => listeners.delete(name),
+    setTimeout: (callback) => callback(),
+  };
+  let open = false;
+  const cleanups = [];
+  const { EventItem } = load('src/components/ui/EventItem.tsx', {
+    react: {
+      ...React,
+      useEffect: (effect) => { const cleanup = effect(); if (cleanup) cleanups.push(cleanup); },
+      useMemo: (factory) => factory(),
+      useRef: () => ({ current: null }),
+      useState: () => [open, (value) => { open = value; }],
+    },
+    '@/components': new Proxy({}, {
+      get: (_target, name) => name === 'Dialog' ? Dialog : component,
+    }),
+    '@/contexts': { useData: () => ({ data: { training: [] } }) },
+    '@/hooks': { useUsersByResponse: () => ({ yes: [], no: [] }) },
+    '@/lib': {
+      cn: () => '',
+      getDataById: () => undefined,
+      isCoachRole: () => false,
+      wrapUrlsInLinks: (value) => value,
+    },
+    '@/constants': { QUERY_KEYS: { TRAINING: 'training', VOLLEYMANIA: 'volleymania' }, TEAM_NAME: 'AVC Tsunami' },
+    '@/api': {},
+    '@tanstack/react-query': { useMutation: () => ({ mutate() {} }) },
+    'react-router-dom': { useLocation: () => ({ hash: '', key: 'default' }), useNavigate: () => () => {} },
+    'calendar-link': { google: () => 'https://calendar.google.com/', ics: () => 'data:text/calendar,test' },
+  }, {
+    document, window, Blob,
+    URL: { createObjectURL: () => 'blob:event', revokeObjectURL: () => { revoked = true; } },
+    navigator: { userAgent: 'iPhone', platform: 'iPhone', maxTouchPoints: 5 },
+  });
+  const render = () => {
+    const tree = EventItem({
+      isFuture: true, queryKey: 'training', eventId: '1', dateTime: new Date(2027, 0, 1),
+      title: 'Тренировка', calendarTitle: 'Тренировка', hall: 'Зала',
+    });
+    const findDialog = (node) => {
+      if (!node || typeof node !== 'object') return undefined;
+      if (node.type === Dialog) return node;
+      return React.Children.toArray(node.props?.children).map(findDialog).find(Boolean);
+    };
+    return findDialog(tree);
+  };
+
+  const dialog = render();
+  const findChoice = (node, label) => {
+    if (!node || typeof node !== 'object') return undefined;
+    if (['a', 'button'].includes(node.type) && React.Children.toArray(node.props?.children).includes(label)) return node;
+    return React.Children.toArray(node.props?.children).map((child) => findChoice(child, label)).find(Boolean);
+  };
+  const google = findChoice(dialog, 'Google календар');
+  const apple = findChoice(dialog, 'Apple календар');
+  assert.equal(google.props.href, 'https://calendar.google.com/');
+  assert.equal(google.props.target, '_blank');
+  assert.equal(dialog.props.open, false);
+  dialog.props.onOpenChange(true);
+  assert.equal(render().props.open, true);
+  google.props.onClick();
+  assert.equal(open, false);
+  dialog.props.onOpenChange(true);
+  apple.props.onClick();
+  assert.equal(open, false);
+  assert.equal(downloaded, true);
+  assert.equal(revoked, true);
+  dialog.props.onOpenChange(true);
+  listeners.get('visibilitychange')();
+  assert.equal(open, true);
+  document.hidden = true;
+  listeners.get('visibilitychange')();
+  assert.equal(open, false);
+  dialog.props.onOpenChange(true);
+  listeners.get('pagehide')();
+  assert.equal(open, false);
+  cleanups.forEach((cleanup) => cleanup());
+  assert.equal(listeners.size, 0);
+});
+
 test('the schedule badge stays inline regardless of the active navigation item', () => {
   let pathname = '/team';
   let count = 2;
@@ -409,7 +504,10 @@ test('saving an attendance response removes the URL anchor only on success', asy
   let shouldFail = false;
   let pending;
   const { EventItem } = load('src/components/ui/EventItem.tsx', {
-    react: { ...React, useEffect() {}, useMemo: (factory) => factory(), useRef: () => ({ current: null }) },
+    react: {
+      ...React, useEffect() {}, useMemo: (factory) => factory(), useRef: () => ({ current: null }),
+      useState: (initial) => [initial, () => {}],
+    },
     '@/components': new Proxy({}, { get: (_target, name) => name === 'EventResponse' ? EventResponse : component }),
     '@/contexts': { useData: () => ({ data: { loggedInUser: { id: 'user', isActive: true }, training: [] } }) },
     '@/hooks': { useUsersByResponse: () => ({ yes: [], no: [] }) },
