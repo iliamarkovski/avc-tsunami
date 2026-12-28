@@ -29,7 +29,12 @@ type Props = Partial<Names> & {
 
 const NameForm = ({ id, queryKey, onClose, editMessage, addMessage, ...props }: Props) => {
   const form = useForm<FormValues>({
-    resolver: zodResolver(formNames),
+    resolver: zodResolver(
+      formNames.refine((value) => queryKey !== QUERY_KEYS.HALLS || !!value.town?.trim(), {
+        path: ['town'],
+        message: 'Задължително поле',
+      })
+    ),
     defaultValues: {
       name: props.name ?? '',
       ...(queryKey === QUERY_KEYS.HALLS ? { town: props.town ?? '' } : {}),

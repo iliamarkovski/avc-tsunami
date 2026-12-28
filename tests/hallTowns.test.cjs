@@ -104,6 +104,35 @@ test('hall forms retain and save town IDs while team forms remain unchanged', as
   assert.equal(townHelpers.getTownLabel(), '-');
 });
 
+test('a town is required for new and existing halls, but not for teams', async () => {
+  let resolver;
+  const { NameForm } = load('src/components/forms/NameForm.tsx', {
+    '@/api': {},
+    '@/components': ui,
+    '@/components/ui/TownSelect': { TownSelect: component },
+    '@/constants': { QUERY_KEYS: keys },
+    '@tanstack/react-query': { useMutation: () => ({}) },
+    'react-hook-form': {
+      useForm: (options) => {
+        resolver = options.resolver;
+        return { control: {}, handleSubmit: (callback) => callback };
+      },
+    },
+  });
+  const validate = (values) => resolver(values, undefined, { fields: {}, shouldUseNativeValidation: false });
+
+  for (const id of [undefined, 'existing-hall']) {
+    NameForm({ queryKey: keys.HALLS, id });
+    for (const town of [undefined, '', '  ']) {
+      const result = await validate({ name: 'Зала', town });
+      assert.equal(result.errors.town.message, 'Задължително поле');
+    }
+    assert.equal((await validate({ name: 'Зала', town: '217' })).errors.town, undefined);
+  }
+
+  NameForm({ queryKey: keys.TEAMS });
+  assert.equal((await validate({ name: 'Отбор' })).errors.town, undefined);
+});
 
 test('halls table displays towns and preserves them for editing; teams have no town column', () => {
   const cells = () => null;
